@@ -50,7 +50,7 @@ async function toSummary(p, votes = MIXED, done = 'עוד סבב של שמות �
   await p.getByText(done).first().waitFor(T);
 }
 const SCREENS = {
-  'home': async () => {},
+  'home': async (p) => { await p.getByRole('button', { name: 'בואו נתחיל!' }).waitFor(T); },
   'preferences': async (p) => {
     await p.getByRole('button', { name: /לא ידוע עדיין/ }).click(T);
     await p.getByRole('button', { name: 'בואו נתחיל!' }).click(T);
@@ -119,6 +119,26 @@ const SCREENS = {
   'summary-no-match': async (p) => {
     await toSummary(p, MIXED.map(() => 'לא'));
     await p.getByRole('button', { name: /^קלף הפוך\./ }).waitFor(T);
+  },
+
+  'search': async (p) => {
+    await p.getByRole('button', { name: 'מחפשים שם מסוים?' }).click(T);
+    await p.getByRole('combobox', { name: 'חיפוש שם' }).pressSequentially('נו');
+    await p.getByRole('option').first().waitFor(T);
+    return { fullPage: false };
+  },
+  'search-no-match': async (p) => {
+    await p.getByRole('button', { name: 'מחפשים שם מסוים?' }).click(T);
+    await p.getByRole('combobox', { name: 'חיפוש שם' }).pressSequentially('צצצ');
+    await p.getByText('לא מצאנו ברשימה שלנו').waitFor(T);
+    return { fullPage: false };
+  },
+  'search-name-card': async (p) => {
+    await SCREENS.search(p);
+    await p.getByRole('option').first().click(T);
+    await p.getByText('גרף ונתונים').waitFor(T);
+    await p.waitForTimeout(350); // the sheet's slide-in animation
+    return { fullPage: false };
   },
 
 };
