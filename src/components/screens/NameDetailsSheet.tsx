@@ -42,7 +42,7 @@ interface Props {
 }
 
 /** A bottom sheet with everything about one name of the round. The details start open. */
-export function NameCard({ suggestion, rating, showSex, allowNotes, onNote, onTaken, onClose }: Props) {
+export function NameDetailsSheet({ suggestion, rating, showSex, allowNotes, onNote, onTaken, onClose }: Props) {
   const openFeedback = useFeedback();
   const [whyOpen, setWhyOpen] = useState(true);
   const panel = useRef<HTMLDivElement>(null);

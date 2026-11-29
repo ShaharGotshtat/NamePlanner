@@ -10,7 +10,7 @@ import type { NameNote, Verdict } from "@/lib/types";
 import { Mascot, MascotSays, ThinkingMascot, type MascotMood } from "../Mascot";
 import { Button, inputClass } from "../ui";
 import { FinishCheck } from "./FinishCheck";
-import { NameCard } from "./NameCard";
+import { NameDetailsSheet } from "./NameDetailsSheet";
 import { RoundCard } from "./RoundCard";
 import { WhyNot } from "./WhyNot";
 
@@ -324,7 +324,7 @@ export function Rounds() {
       </Button>
 
       {details && (
-        <NameCard
+        <NameDetailsSheet
           suggestion={details}
           rating={state.ratings[details.name.id]}
           showSex={state.babySex === "unknown"}
