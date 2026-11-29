@@ -10,3 +10,6 @@ next-env.d.ts
 # Real sibling sets: personal data, never committed (see scripts/sibling-sets.ts)
 data/private/
 /screenshots
+
+# Error-fixer workflow scratch output (.github/workflows/error-fixer.yml)
+/error-fixer-out/
