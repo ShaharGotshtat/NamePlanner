@@ -1,6 +1,6 @@
 # ShemMatch (Name Planner) — handoff from the Claude design review, 22 Nov 2026
 
-Live site: https://name-planner-beta.vercel.app
+Live site: https://shem-match.vercel.app
 Repo: `ShaharGotshtat/NamePlanner`. All changes go here.
 Files: this `HANDOFF.md` plus `shemmatch-canvas.html` (every design screen). Keep them together; see [Design canvas](#design-canvas).
 
