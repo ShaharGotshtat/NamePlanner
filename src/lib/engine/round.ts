@@ -6,7 +6,7 @@ import { evaluate, matchContext, type Evaluation, type MatchContext } from "./re
 import { closest, profileOf, profileOfText, similarity, type NameProfile } from "./similarity";
 import { findNoPatterns, matchesPattern, type NoPattern } from "./no-patterns";
 
-export const ROUND_SIZE = 4;
+export const ROUND_SIZE = 6;
 export const MODEL_CANDIDATES = 60;
 
 const WEIGHTS = { want: 2, interesting: 3, unsure: 1, noPattern: -1.5, reference: 1.5, sibling: 1, diversity: 2 };
@@ -126,8 +126,8 @@ export function roundSizeFor(names: NameEntry[], req: RoundRequest): number {
   return Math.max(1, Math.ceil(pool / ROUNDS_PER_PASS));
 }
 
-/** Unknown sex: one of each, plus a fourth slot open to any sex. */
-const SLOTS_FOR_UNKNOWN: (NameSex | null)[] = ["boy", "girl", "unisex", null];
+/** Unknown sex: one of each, plus slots open to any sex. */
+const SLOTS_FOR_UNKNOWN: (NameSex | null)[] = ["boy", "girl", "unisex", null, null, null];
 
 /** Picks strong names that differ from each other, so each round also tests a direction. */
 export function pickDiverse(candidates: Candidate[], babySex: RoundRequest["babySex"], size = ROUND_SIZE): Candidate[] {

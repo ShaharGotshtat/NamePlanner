@@ -24,15 +24,16 @@ const arg = (name, dflt) => {
   return i > -1 ? process.argv[i + 1] : dflt;
 };
 const T = { timeout: 20000 };
-const F = { timeout: 20000, force: true }; // the reveal card needs force; other buttons must NOT use it
-
 // Each screen starts from a fresh page and walks to its state. Add new screens here.
-async function toFirstName(p) {
+async function toBoard(p) {
   await p.getByRole('button', { name: /לא ידוע עדיין/ }).click(T);
   await p.getByRole('button', { name: 'בואו נתחיל!' }).click(T);
   for (let k = 0; k < 2; k++) await p.getByRole('button', { name: /^המשך$/ }).click(T);
-  await p.getByText(/לחשיפת השם/).click(F);
-  await p.locator('h2').first().waitFor();
+  await p.getByRole('button', { name: /^קלף הפוך 1\./ }).waitFor(T);
+}
+async function flipCards(p, count) {
+  for (let k = 1; k <= count; k++) await p.getByRole('button', { name: new RegExp(`^קלף הפוך ${k}\\.`) }).click(T);
+  await p.locator('section h2').nth(count - 1).waitFor(T);
 }
 // Votes through all three rounds. Default: one liked name and three maybes, the rest No.
 const MIXED = ['אולי', 'לא', 'אולי', 'מעניין!', 'לא', 'לא', 'לא', 'לא', 'אולי', 'לא', 'לא', 'לא'];
@@ -48,10 +49,27 @@ async function toSummary(p, votes = MIXED, done = 'עוד סבב של שמות �
 }
 const SCREENS = {
   'home': async () => {},
+  'round-board': toBoard,
+  'round-flipped': async (p) => {
+    await toBoard(p);
+    await flipCards(p, 3);
+    await p.getByRole('radio', { name: 'מעניין!' }).first().click(T);
+  },
+  'why-not': async (p) => {
+    await toBoard(p);
+    await flipCards(p, 2);
+    await p.getByRole('radio', { name: 'לא' }).first().click(T);
+    await p.getByText('פשוט לא אוהבים').waitFor(T);
+    await p.waitForTimeout(600); // the bar's flip-in animation
+    return { fullPage: false };
+  },
   'name-card': async (p) => {
-    await toFirstName(p);
-    await p.getByText('למה השם הזה?').click(T);
-    await p.getByText('גרף ונתונים').waitFor();
+    await toBoard(p);
+    await flipCards(p, 1);
+    await p.getByRole('button', { name: /^כל הפרטים על/ }).first().click(T);
+    await p.getByText('גרף ונתונים').waitFor(T);
+    await p.waitForTimeout(350); // the sheet's slide-in animation
+    return { fullPage: false };
   },
   'graph': async (p) => {
     await SCREENS['name-card'](p);

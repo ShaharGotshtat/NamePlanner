@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseOurPick, pickDiverse, rankCandidates } from "@/lib/engine/round";
+import { chooseOurPick, pickDiverse, rankCandidates, ROUND_SIZE } from "@/lib/engine/round";
 import { nameSex } from "@/lib/names/catalog";
 import { findNoPatterns } from "@/lib/engine/no-patterns";
 import { checkText } from "@/lib/engine/requirements";
@@ -73,20 +73,20 @@ describe("pickDiverse", () => {
   it("includes a boy, a girl and a unisex name when the sex is not known", () => {
     const picked = pickDiverse(rankCandidates(names, request({ babySex: "unknown" })), "unknown");
     const sexes = picked.map((c) => nameSex(c.entry));
-    expect(picked).toHaveLength(4);
+    expect(picked).toHaveLength(ROUND_SIZE);
     expect(new Set(sexes)).toEqual(new Set(["boy", "girl", "unisex"]));
   });
 
   it("leaves out unisex names when the parent opts out", () => {
     const picked = pickDiverse(rankCandidates(names, request({ babySex: "unknown", chips: { noUnisex: "must" } })), "unknown");
-    expect(picked).toHaveLength(4);
+    expect(picked).toHaveLength(ROUND_SIZE);
     expect(picked.map((c) => nameSex(c.entry))).not.toContain("unisex");
     expect(picked.map((c) => nameSex(c.entry))).toEqual(expect.arrayContaining(["boy", "girl"]));
   });
 
-  it("returns four different names", () => {
+  it("returns a full round of different names", () => {
     const picked = pickDiverse(rankCandidates(names, request()), "girl");
-    expect(new Set(picked.map((c) => c.entry.id)).size).toBe(4);
+    expect(new Set(picked.map((c) => c.entry.id)).size).toBe(ROUND_SIZE);
   });
 });
 
