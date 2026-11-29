@@ -1,0 +1,78 @@
+// Before/after screenshots of the app, on mobile (390x844) and desktop (1280x800).
+//
+// Usage: node scripts/screenshots.mjs [--before URL] [--after URL] [--out DIR] [--screens a,b]
+//   Defaults: before http://localhost:3001, after http://localhost:3000, out ./screenshots,
+//   screens: all of SCREENS below. Pass --before none to shoot only one version.
+//
+// Start the two versions with scripts/screenshots-setup.sh. Needs Playwright with Chromium
+// (in cloud sessions it is preinstalled; elsewhere: npx playwright install chromium).
+//
+// Speed rules: wait for elements, never fixed sleeps; run all pages in parallel.
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch {
+  console.error('Playwright is missing. Run: npm i --no-save playwright && npx playwright install chromium');
+  process.exit(1);
+}
+
+const arg = (name, dflt) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > -1 ? process.argv[i + 1] : dflt;
+};
+const T = { timeout: 20000 };
+const F = { timeout: 20000, force: true }; // the reveal card needs force; other buttons must NOT use it
+
+// Each screen starts from a fresh page and walks to its state. Add new screens here.
+async function toFirstName(p) {
+  await p.getByRole('button', { name: /לא ידוע עדיין/ }).click(T);
+  await p.getByRole('button', { name: 'בואו נתחיל!' }).click(T);
+  for (let k = 0; k < 2; k++) await p.getByRole('button', { name: /^המשך$/ }).click(T);
+  await p.getByText(/לחשיפת השם/).click(F);
+  await p.locator('h2').first().waitFor();
+}
+const SCREENS = {
+  'home': async () => {},
+  'name-card': async (p) => {
+    await toFirstName(p);
+    await p.getByText('למה השם הזה?').click(T);
+    await p.getByText('גרף ונתונים').waitFor();
+  },
+  'graph': async (p) => {
+    await SCREENS['name-card'](p);
+    await p.getByText('גרף ונתונים').click(T);
+    await p.getByText('לאורך השנים').waitFor();
+    await p.waitForTimeout(350); // the sheet's slide-in animation
+    return { fullPage: false };
+  },
+};
+const VIEWPORTS = { mobile: [390, 844], desktop: [1280, 800] };
+
+const out = arg('out', 'screenshots');
+const versions = [['before', arg('before', 'http://localhost:3001')], ['after', arg('after', 'http://localhost:3000')]]
+  .filter(([, url]) => url !== 'none');
+const screens = arg('screens', Object.keys(SCREENS).join(',')).split(',');
+for (const s of screens) if (!SCREENS[s]) { console.error(`Unknown screen "${s}". Known: ${Object.keys(SCREENS)}`); process.exit(1); }
+mkdirSync(out, { recursive: true });
+
+const t0 = Date.now();
+const browser = await chromium.launch();
+const jobs = versions.flatMap(([tag, base]) => Object.entries(VIEWPORTS).flatMap(([vp, [width, height]]) =>
+  screens.map(async (screen) => {
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
+    await page.goto(base, { waitUntil: 'domcontentloaded' });
+    const opts = (await SCREENS[screen](page)) ?? {};
+    const path = join(out, `${tag}-${vp}-${screen}.png`);
+    await page.screenshot({ path, fullPage: opts.fullPage ?? true });
+    await page.close();
+    console.log(path);
+  })));
+const results = await Promise.allSettled(jobs);
+await browser.close();
+const failed = results.filter((r) => r.status === 'rejected');
+for (const f of failed) console.error(f.reason?.message ?? f.reason);
+console.log(`${results.length - failed.length} screenshots in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+process.exit(failed.length ? 1 : 0);
