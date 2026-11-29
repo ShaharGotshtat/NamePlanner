@@ -6,10 +6,11 @@ import { fetchOurPick } from "@/lib/client/api";
 import { displayMeaning } from "@/lib/names/catalog";
 import { roundRequest, shownSuggestions, unseenNames, useApp } from "@/lib/client/state";
 import type { Suggestion } from "@/lib/types";
-import { ThinkingMascotSays } from "../Mascot";
+import { MascotSays, ThinkingMascotSays } from "../Mascot";
 import { TagInput } from "../TagInput";
-import { Button, Card, ScreenTitle } from "../ui";
+import { Button, ScreenTitle } from "../ui";
 import { ExportList } from "./ExportList";
+import { HEART_PATH, InfoIcon, NameSheet } from "./NameDetails";
 
 export function Summary() {
   const { state, update } = useApp();
@@ -18,7 +19,9 @@ export function Summary() {
 
   const interesting = shown.filter((s) => verdictOf(s) === "interesting");
   const unsure = shown.filter((s) => verdictOf(s) === "unsure");
-  const favorite = interesting.find((s) => s.name.id === state.favoriteId) ?? (interesting.length === 1 ? interesting[0] : null);
+  // "Not sure" names are real candidates too: they sit on the same list and can be the first choice.
+  const candidates = [...interesting, ...unsure];
+  const favorite = candidates.find((s) => s.name.id === state.favoriteId) ?? (interesting.length === 1 ? interesting[0] : null);
   const unseen = unseenNames(state);
 
   const goAgain = () => {
@@ -28,29 +31,35 @@ export function Summary() {
 
   return (
     <div>
-      {interesting.length > 0 ? (
+      {candidates.length > 0 ? (
         <>
-          <ScreenTitle mood={favorite ? "cheer" : "happy"} subtitle="איזה הכי? אפשר לשנות בכל רגע.">
-            {interesting.length === 1 ? "שם אחד שאהבתם" : `${interesting.length} שמות שאהבתם`}
+          <ScreenTitle mood={favorite ? "cheer" : interesting.length ? "happy" : "idea"} subtitle="איזה הכי? אפשר לשנות בכל רגע.">
+            {summaryTitle(interesting.length, unsure.length)}
           </ScreenTitle>
+          {!favorite && (
+            <MascotSays mood="happy" size={40} className="mb-3 text-sm">
+              טיפ: לחיצה על שם בוחרת אותו כבחירה הראשונה, ו-ⓘ פותחת את כל הפרטים.
+            </MascotSays>
+          )}
           <FavoritePicker
-            names={interesting}
+            liked={interesting}
+            maybe={unsure}
             favorite={favorite}
             surname={state.surname.trim()}
+            showSex={state.babySex === "unknown"}
             onPick={(id) => update({ favoriteId: id })}
           />
           <div className="mt-4 space-y-1.5 text-sm">
-            <MaybeNames unsure={unsure} />
             <UnseenNames unseen={unseen} />
           </div>
-          <ExportList names={interesting} favorite={favorite} unsure={unsure} />
-          <button className="mx-auto mt-2 block min-h-11 text-sm underline" onClick={goAgain}>
+          <ExportList liked={interesting} maybe={unsure} favorite={favorite} />
+          <Button variant="secondary" className="mt-6 w-full" onClick={goAgain}>
             עוד סבב של שמות חדשים
-          </button>
+          </Button>
         </>
       ) : (
         <>
-          <NoMatch unsure={unsure} unseen={unseen} />
+          <NoMatch unseen={unseen} />
           <Button variant="secondary" className="mt-8 w-full" onClick={goAgain}>
             עוד סבב של שמות חדשים
           </Button>
@@ -60,48 +69,123 @@ export function Summary() {
   );
 }
 
-/** The favourite is a choice on the list itself, so it can be changed at any time. */
+const countNames = (n: number) => (n === 1 ? "שם אחד" : `${n} שמות`);
+
+/** Liked names lead; "Not sure" names are counted as names still in the running, not as a miss. */
+export function summaryTitle(liked: number, maybe: number): string {
+  if (liked && maybe) return `${countNames(liked)} שאהבתם, ועוד ${maybe === 1 ? "אחד" : maybe} לשקול`;
+  if (liked) return liked === 1 ? "שם אחד שאהבתם" : `${liked} שמות שאהבתם`;
+  return maybe === 1 ? "יש שם אחד לשקול" : `יש ${maybe} שמות לשקול`;
+}
+
+/** The favourite is a choice on the board itself, so it can be changed at any time. */
 function FavoritePicker({
-  names,
+  liked,
+  maybe,
   favorite,
   surname,
+  showSex,
   onPick,
 }: {
-  names: Suggestion[];
+  liked: Suggestion[];
+  maybe: Suggestion[];
   favorite: Suggestion | null;
   surname: string;
+  showSex: boolean;
   onPick: (id: number) => void;
 }) {
+  const grid = (list: Suggestion[], isMaybe: boolean) => (
+    <div className="grid grid-cols-2 gap-2.5">
+      {list.map((s) => (
+        <FavoriteCard
+          key={s.name.id}
+          suggestion={s}
+          isMaybe={isMaybe}
+          on={s === favorite}
+          surname={surname}
+          showSex={showSex}
+          onPick={() => onPick(s.name.id)}
+        />
+      ))}
+    </div>
+  );
   return (
-    <fieldset className="space-y-2">
+    <fieldset className="space-y-2.5">
       <legend className="sr-only">הבחירה הראשונה</legend>
-      {names.map((s) => {
-        const on = s === favorite;
-        return (
-          <label
-            key={s.name.id}
-            className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 bg-white px-4 py-2.5 ${on ? "border-rose-dark" : "border-line hover:border-rose"}`}
-          >
-            <input type="radio" name="favorite" checked={on} onChange={() => onPick(s.name.id)} className="size-5 shrink-0 accent-rose-dark" />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="font-display text-2xl leading-tight font-semibold">{s.name.niqqud}</span>
-              {displayMeaning(s.name) && <span className="text-sm text-ink-soft">{displayMeaning(s.name)}</span>}
-              {on && surname && <span className="text-sm font-medium text-rose-deep">{`${s.name.niqqud} ${surname}`}</span>}
-            </span>
-            {on && <span className="shrink-0 rounded-full bg-rose-dark px-2.5 py-1 text-xs font-medium text-white">הבחירה הראשונה</span>}
-          </label>
-        );
-      })}
+      {liked.length > 0 && grid(liked, false)}
+      {maybe.length > 0 && liked.length > 0 && <p className="pt-2 text-sm font-medium text-lavender-dark">עוד שמות לשקול</p>}
+      {maybe.length > 0 && grid(maybe, true)}
     </fieldset>
   );
 }
 
-function MaybeNames({ unsure }: { unsure: Suggestion[] }) {
-  if (unsure.length === 0) return null;
+/** The vote a name got, drawn like the round board's buttons: a filled heart, or a "?" ring. */
+function VoteMark({ isMaybe }: { isMaybe: boolean }) {
+  return isMaybe ? (
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-lavender-dark bg-white font-display text-lg font-semibold text-lavender-dark">
+      <span aria-hidden>?</span>
+      <span className="sr-only">אולי</span>
+    </span>
+  ) : (
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-rose-dark text-white">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden fill="currentColor">
+        <path d={HEART_PATH} />
+      </svg>
+      <span className="sr-only">מעניין</span>
+    </span>
+  );
+}
+
+const SEX_LABELS = { boy: "לבן", girl: "לבת", unisex: "יוניסקס" };
+
+/** One name on the summary board, a card like the round's. Tapping it makes it the first choice; ⓘ opens its details. */
+function FavoriteCard({
+  suggestion: s,
+  isMaybe,
+  on,
+  surname,
+  showSex,
+  onPick,
+}: {
+  suggestion: Suggestion;
+  isMaybe: boolean;
+  on: boolean;
+  surname: string;
+  showSex: boolean;
+  onPick: () => void;
+}) {
+  const [infoOpen, setInfoOpen] = useState(false);
+  const meaning = displayMeaning(s.name);
   return (
-    <p>
-      <b className="font-semibold">אולי:</b> {unsure.map((s) => s.name.nameHe).join(", ")}
-    </p>
+    <div className={`relative rounded-3xl bg-white shadow-sm ${on ? "ring-2 ring-rose-dark" : "ring-1 ring-line hover:ring-rose"}`}>
+      <label className="flex min-h-40 cursor-pointer flex-col gap-1 p-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-lavender-dark">
+        <input type="radio" name="favorite" checked={on} onChange={onPick} className="sr-only" />
+        <span className="flex min-h-6 items-start">
+          {showSex && <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs">{SEX_LABELS[s.sex]}</span>}
+        </span>
+        <span className="font-display text-3xl leading-tight font-semibold">{s.name.niqqud}</span>
+        {meaning && (
+          <span className="truncate text-sm" title={meaning}>
+            {meaning}
+          </span>
+        )}
+        {on && surname && <span className="text-sm font-medium text-rose-deep">{`${s.name.niqqud} ${surname}`}</span>}
+        <span className="mt-auto flex items-center gap-2 pt-1">
+          <VoteMark isMaybe={isMaybe} />
+          {on && <span className="shrink-0 rounded-full bg-rose-dark px-2.5 py-1 text-xs font-medium whitespace-nowrap text-white">הבחירה הראשונה</span>}
+        </span>
+      </label>
+      <button
+        type="button"
+        aria-label={`כל הפרטים על ${s.name.nameHe}`}
+        aria-haspopup="dialog"
+        onClick={() => setInfoOpen(true)}
+        className="absolute end-1 top-1 flex size-11 items-center justify-center rounded-full text-lavender-dark hover:bg-lavender-soft"
+      >
+        <InfoIcon />
+      </button>
+      {infoOpen && <NameSheet suggestion={s} showSex={showSex} onClose={() => setInfoOpen(false)} />}
+    </div>
   );
 }
 
@@ -120,7 +204,7 @@ function UnseenNames({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
   );
 }
 
-function NoMatch({ unsure, unseen }: { unsure: Suggestion[]; unseen: ReturnType<typeof unseenNames> }) {
+function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
   const { state, update } = useApp();
   const [loading, setLoading] = useState(false);
   const requested = useRef(false);
@@ -145,7 +229,6 @@ function NoMatch({ unsure, unseen }: { unsure: Suggestion[]; unseen: ReturnType<
     <>
       <ScreenTitle mood="hopeful">עוד לא מצאנו את השם המושלם, אפשר להמשיך לחפש!</ScreenTitle>
       <div className="space-y-1.5 text-sm">
-        <MaybeNames unsure={unsure} />
         <UnseenNames unseen={unseen} />
       </div>
 
@@ -162,21 +245,70 @@ function NoMatch({ unsure, unseen }: { unsure: Suggestion[]; unseen: ReturnType<
 
       {loading && <ThinkingMascotSays className="mt-6">עוד רגע נבחר שם...</ThinkingMascotSays>}
       {pick?.suggestion && !pick.dismissed && (
-        <Card className="mt-6">
-          <p className="text-xs font-medium text-lavender-dark">הבחירה שלנו, מתוך השמות שלא סומנו</p>
-          <h2 className="mt-1 font-display text-3xl font-semibold">{pick.suggestion.name.niqqud}</h2>
-          <p className="mt-2 text-sm">{pick.suggestion.reason}</p>
-          <div className="mt-4 flex gap-2">
-            <Button onClick={() => markInteresting(pick.suggestion!)}>מעניין</Button>
-            <Button variant="secondary" onClick={() => {
-              trackEvent({ name: "our_pick", props: { action: "dismissed" } });
-              update({ ourPick: { ...pick, dismissed: true } });
-            }}>
-              לא תודה
-            </Button>
-          </div>
-        </Card>
+        <OurPickCard
+          suggestion={pick.suggestion}
+          label={
+            state.ratings[pick.suggestion.name.id]?.verdict === "unsure" ? "הבחירה שלנו, מתוך השמות שסימנתם \"אולי\"" : "הבחירה שלנו, מתוך השמות שעוד לא סימנתם"
+          }
+          showSex={state.babySex === "unknown"}
+          onYes={() => markInteresting(pick.suggestion!)}
+          onNo={() => {
+            trackEvent({ name: "our_pick", props: { action: "dismissed" } });
+            update({ ourPick: { ...pick, dismissed: true } });
+          }}
+        />
       )}
     </>
+  );
+}
+
+/** Our pick as a round-board card, with the board's ✕ and heart buttons. */
+function OurPickCard({
+  suggestion: s,
+  label,
+  showSex,
+  onYes,
+  onNo,
+}: {
+  suggestion: Suggestion;
+  label: string;
+  showSex: boolean;
+  onYes: () => void;
+  onNo: () => void;
+}) {
+  const [infoOpen, setInfoOpen] = useState(false);
+  return (
+    <section className="animate-name-reveal mt-6 flex flex-col gap-1 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-line" aria-label={s.name.nameHe}>
+      <div className="flex items-start justify-between gap-1">
+        <p className="text-xs font-medium text-lavender-dark">{label}</p>
+        <button
+          onClick={() => setInfoOpen(true)}
+          aria-label={`כל הפרטים על ${s.name.nameHe}`}
+          aria-haspopup="dialog"
+          className="-m-2 flex size-11 shrink-0 items-center justify-center rounded-full text-lavender-dark hover:bg-lavender-soft"
+        >
+          <InfoIcon />
+        </button>
+      </div>
+      <h2 className="font-display text-4xl leading-tight font-semibold">{s.name.niqqud}</h2>
+      {s.reason && <p className="text-sm">{s.reason}</p>}
+      <div className="mt-2 flex items-center justify-center gap-6">
+        <button aria-label="לא תודה" onClick={onNo} className="flex min-h-12 min-w-12 items-center justify-center">
+          <span className="flex size-12 items-center justify-center rounded-full border-2 border-ink bg-white text-ink">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </span>
+        </button>
+        <button aria-label="מעניין!" onClick={onYes} className="flex min-h-12 min-w-12 items-center justify-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-rose-dark text-white">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden fill="currentColor">
+              <path d={HEART_PATH} />
+            </svg>
+          </span>
+        </button>
+      </div>
+      {infoOpen && <NameSheet suggestion={s} showSex={showSex} onClose={() => setInfoOpen(false)} />}
+    </section>
   );
 }
