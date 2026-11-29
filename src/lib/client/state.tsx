@@ -190,6 +190,14 @@ export const shownIds = (s: AppState) => s.rounds.flatMap((r) => r.suggestions.m
 
 export const shownSuggestions = (s: AppState) => s.rounds.flatMap((r) => r.suggestions);
 
+/** The names on the summary: every name shown in the rounds, plus our pick once it got a vote. */
+export function summarySuggestions(s: AppState): Suggestion[] {
+  const shown = shownSuggestions(s);
+  const pick = s.ourPick?.suggestion;
+  const pickVoted = pick && s.ratings[pick.name.id]?.verdict && !shown.some((x) => x.name.id === pick.name.id);
+  return pickVoted ? [...shown, pick] : shown;
+}
+
 /** The open round of this pass, if the parent left it before seeing every name. */
 export function unseenNames(s: AppState): { round: number; names: Suggestion[] } | null {
   const rounds = s.rounds.filter((r) => r.pass === s.pass);

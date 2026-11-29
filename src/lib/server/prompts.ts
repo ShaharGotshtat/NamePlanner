@@ -88,7 +88,7 @@ Rules:
 - ${POPULARITY_RULE}
 - ${THEME_RULE}`;
 
-export const OUR_PICK_SYSTEM = `You explain to Israeli parents why one name, which they saw but did not mark, could still suit them.
+export const OUR_PICK_SYSTEM = `The parents turned down every name suggested so far. You explain to them why one new name, which they have not seen yet, could still suit them.
 
 ${RESPECT_RULES}
 

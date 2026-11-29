@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "@/lib/client/analytics";
 import { fetchOurPick } from "@/lib/client/api";
 import { displayMeaning } from "@/lib/names/catalog";
-import { roundRequest, shownSuggestions, unseenNames, useApp } from "@/lib/client/state";
+import { roundRequest, summarySuggestions, unseenNames, useApp } from "@/lib/client/state";
 import type { Suggestion } from "@/lib/types";
 import { MascotSays, ThinkingMascotSays } from "../Mascot";
 import { TagInput } from "../TagInput";
@@ -14,7 +14,7 @@ import { HEART_PATH, InfoIcon, NameSheet } from "./NameDetails";
 
 export function Summary() {
   const { state, update } = useApp();
-  const shown = shownSuggestions(state);
+  const shown = summarySuggestions(state);
   const verdictOf = (s: Suggestion) => state.ratings[s.name.id]?.verdict;
 
   const interesting = shown.filter((s) => verdictOf(s) === "interesting");
@@ -210,15 +210,16 @@ function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
   const requested = useRef(false);
   const pick = state.ourPick?.pass === state.pass ? state.ourPick : null;
 
+  // Our pick is one more name for a search where every name shown got a No.
   useEffect(() => {
-    if (pick || requested.current) return;
+    if (unseen || pick || requested.current) return;
     requested.current = true;
     setLoading(true);
     fetchOurPick(roundRequest(state), state.token)
       .then(({ suggestion, token }) => update({ token, ourPick: { pass: state.pass, suggestion, dismissed: false } }))
       .catch(() => update({ ourPick: { pass: state.pass, suggestion: null, dismissed: false } }))
       .finally(() => setLoading(false));
-  }, [pick, state, update]);
+  }, [unseen, pick, state, update]);
 
   const markInteresting = (s: Suggestion) => {
     trackEvent({ name: "our_pick", props: { action: "accepted" } });
@@ -244,12 +245,10 @@ function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
       </div>
 
       {loading && <ThinkingMascotSays className="mt-6">עוד רגע נבחר שם...</ThinkingMascotSays>}
-      {pick?.suggestion && !pick.dismissed && (
+      {!unseen && pick?.suggestion && !pick.dismissed && (
         <OurPickCard
           suggestion={pick.suggestion}
-          label={
-            state.ratings[pick.suggestion.name.id]?.verdict === "unsure" ? "הבחירה שלנו, מתוך השמות שסימנתם \"אולי\"" : "הבחירה שלנו, מתוך השמות שעוד לא סימנתם"
-          }
+          label="חבל שאף שם לא התאים. ננסה עוד אחד?"
           showSex={state.babySex === "unknown"}
           onYes={() => markInteresting(pick.suggestion!)}
           onNo={() => {
@@ -262,7 +261,7 @@ function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
   );
 }
 
-/** Our pick as a round-board card, with the board's ✕ and heart buttons. */
+/** Our pick as a round-board card, with the board's ✕ and heart buttons. A heart puts it on the summary as the first choice. */
 function OurPickCard({
   suggestion: s,
   label,

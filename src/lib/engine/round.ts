@@ -191,19 +191,9 @@ export function toSuggestion(c: Candidate, reason: string): Suggestion {
 }
 
 /**
- * Our pick: one name already shown, never one marked No or taken.
- * A shown name without a vote comes first (a round left early); only when there is none, a Not sure name.
- * Within each group, the name that fits the preferences best. The client labels a Not sure pick as one.
+ * Our pick, offered when every name shown got a No: one more name, never shown before. It is the best
+ * fit of the next round's candidate pool (the names the model would choose from), after all the Nos.
  */
 export function chooseOurPick(names: NameEntry[], req: RoundRequest): Candidate | null {
-  const verdicts = new Map(req.ratings.map((r) => [r.nameId, r.verdict]));
-  const familyNames = new Set(req.family.map((f) => normalizeHebrew(f.name)));
-  const signals = signalsFor(names, req);
-  const shown = names
-    .filter((n) => req.shownIds.includes(n.id) && !familyNames.has(normalizeHebrew(n.nameHe)))
-    .filter((n) => !["no", "taken"].includes(verdicts.get(n.id) ?? ""))
-    .map((n) => score(n, req, signals))
-    .filter((c): c is Candidate => c !== null)
-    .sort(byScore);
-  return shown.find((c) => !verdicts.has(c.entry.id)) ?? shown.find((c) => verdicts.get(c.entry.id) === "unsure") ?? null;
+  return rankCandidates(names, req).slice(0, MODEL_CANDIDATES)[0] ?? null;
 }
