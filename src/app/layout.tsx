@@ -1,25 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { APP_NAME, APP_NAME_EN, PRODUCTION_URL } from "@/lib/constants";
+import { APP_NAME_EN } from "@/lib/constants";
+import { IS_PRODUCTION, SEO_DESCRIPTION, SEO_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const TITLE = `${APP_NAME} · ${APP_NAME_EN}`;
-const DESCRIPTION = "בואו נמצא שמות לילדים העתידיים שלכם!";
-/** Link previews need absolute URLs. Production is pinned to the canonical domain, since the
- * project has more than one production alias and Vercel's env var may pick either. */
-const SITE_URL =
-  process.env.VERCEL_ENV === "production"
-    ? PRODUCTION_URL
-    : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "http://localhost:3000";
+/** Search Console's HTML-tag token. Set GOOGLE_SITE_VERIFICATION on Vercel, then redeploy. */
+const GOOGLE_VERIFICATION = process.env.GOOGLE_SITE_VERIFICATION;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: TITLE,
-  description: DESCRIPTION,
+  title: { default: SEO_TITLE, template: `%s | ${APP_NAME_EN}` },
+  description: SEO_DESCRIPTION,
+  applicationName: APP_NAME_EN,
   manifest: "/manifest.webmanifest",
+  robots: IS_PRODUCTION ? { index: true, follow: true } : { index: false, follow: false },
+  ...(GOOGLE_VERIFICATION ? { verification: { google: GOOGLE_VERIFICATION } } : {}),
   // The image comes from opengraph-image.tsx.
-  openGraph: { type: "website", siteName: APP_NAME_EN, title: TITLE, description: DESCRIPTION, locale: "he_IL", url: "/" },
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME_EN,
+    title: SEO_TITLE,
+    description: SEO_DESCRIPTION,
+    locale: "he_IL",
+    url: "/",
+  },
   twitter: { card: "summary_large_image" },
 };
 
