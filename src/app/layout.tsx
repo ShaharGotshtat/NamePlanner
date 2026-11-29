@@ -2,10 +2,21 @@ import type { Metadata, Viewport } from "next";
 import { APP_NAME, APP_NAME_EN } from "@/lib/constants";
 import "./globals.css";
 
+const TITLE = `${APP_NAME} · ${APP_NAME_EN}`;
+const DESCRIPTION = "בואו נמצא שמות לילדים העתידיים שלכם!";
+/** Link previews need absolute URLs. Vercel sets this to the production domain. */
+const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: `${APP_NAME} · ${APP_NAME_EN}`,
-  description: "בואו נמצא שמות לילדים העתידיים שלכם!",
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
   manifest: "/manifest.webmanifest",
+  // The image comes from opengraph-image.tsx.
+  openGraph: { type: "website", siteName: APP_NAME_EN, title: TITLE, description: DESCRIPTION, locale: "he_IL", url: "/" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#FFF8F4", width: "device-width", initialScale: 1 };

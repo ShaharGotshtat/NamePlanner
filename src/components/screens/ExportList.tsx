@@ -1,26 +1,26 @@
 "use client";
 
 import { trackEvent } from "@/lib/client/analytics";
-import { APP_NAME } from "@/lib/constants";
-import { displayMeaning } from "@/lib/names/catalog";
+import { APP_NAME_EN } from "@/lib/constants";
 import type { Suggestion } from "@/lib/types";
 
-/** The first choice leads, then the liked names, then the "Not sure" names, which are part of the list too. */
+/** WhatsApp shows *text* in bold. */
+const title = (emoji: string, text: string) => `${emoji} *${text}*`;
+
+/**
+ * The first choice leads, then the liked names, then the "Not sure" names, which are part of the list too.
+ * Names only, without meanings. The app link sits on its own line so WhatsApp shows the app's preview card.
+ */
 export function buildMessage(liked: Suggestion[], maybe: Suggestion[], favorite: Suggestion | null, origin: string): string {
-  const line = (s: Suggestion) => {
-    const meaning = displayMeaning(s.name);
-    return meaning ? `${s.name.nameHe} (${meaning})` : s.name.nameHe;
-  };
-  const bullets = (list: Suggestion[]) => list.filter((s) => s !== favorite).map((s) => `• ${line(s)}`);
+  const bullets = (list: Suggestion[]) => list.filter((s) => s !== favorite).map((s) => `• ${s.name.nameHe}`);
   const likedLines = bullets(liked);
   const maybeLines = bullets(maybe);
-  const parts: string[] = favorite ? [`הבחירה הראשונה שלנו: ${line(favorite)}`] : [];
-  if (likedLines.length) parts.push(favorite ? "עוד שמות שאהבנו:" : "השמות שאהבנו:", ...likedLines);
-  if (maybeLines.length) {
-    if (parts.length) parts.push("");
-    parts.push(liked.length ? "ואולי גם:" : "שמות שאנחנו שוקלים:", ...maybeLines);
-  }
-  return [...parts, "", `מצאנו אותם ב-${APP_NAME}: ${origin}`].join("\n");
+  const sections: string[][] = [];
+  if (favorite) sections.push([`${title("⭐", "הבחירה הראשונה שלי:")} ${favorite.name.nameHe}`]);
+  if (likedLines.length) sections.push([title("❤️", favorite ? "עוד שמות שאהבתי:" : "השמות שאהבתי:"), ...likedLines]);
+  if (maybeLines.length) sections.push([title("🤔", liked.length ? "ואולי גם:" : "שמות שעדיין בסימן שאלה:"), ...maybeLines]);
+  sections.push([`מה דעתך? מצאתי אותם ב-${APP_NAME_EN} 👶`, origin]);
+  return sections.map((lines) => lines.join("\n")).join("\n\n");
 }
 
 /** The WhatsApp logo, from Simple Icons (CC0). */

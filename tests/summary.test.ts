@@ -26,13 +26,31 @@ describe("export message", () => {
 
   it("can lead with a Not sure name as the first choice, listed once", () => {
     const text = buildMessage([tamar], [noa], noa, "https://x");
-    expect(text.startsWith("הבחירה הראשונה שלנו: נועה")).toBe(true);
+    expect(text.startsWith("⭐ *הבחירה הראשונה שלי:* נועה")).toBe(true);
     expect(text.match(/• נועה/g)).toBeNull();
     expect(text).not.toContain("ואולי גם:");
   });
 
   it("with only Not sure names, lists them as names being considered", () => {
     const text = buildMessage([], [noa, shira], null, "https://x");
-    expect(text.startsWith("שמות שאנחנו שוקלים:")).toBe(true);
+    expect(text.startsWith("🤔 *שמות שעדיין בסימן שאלה:*")).toBe(true);
+  });
+
+  it("keeps names without meanings, a blank line between sections, and the link on its own last line", () => {
+    const text = buildMessage([tamar, shira], [noa], tamar, "https://x");
+    expect(text).toBe(
+      [
+        "⭐ *הבחירה הראשונה שלי:* תמר",
+        "",
+        "❤️ *עוד שמות שאהבתי:*",
+        "• שירה",
+        "",
+        "🤔 *ואולי גם:*",
+        "• נועה",
+        "",
+        "מה דעתך? מצאתי אותם ב-ShemMatch 👶",
+        "https://x",
+      ].join("\n"),
+    );
   });
 });
