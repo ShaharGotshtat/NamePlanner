@@ -33,7 +33,7 @@ describe("export message", () => {
 
   it("with only Not sure names, lists them as names being considered", () => {
     const text = buildMessage([], [noa, shira], null, "https://x");
-    expect(text.startsWith("🤔 *שמות שעוד בהתלבטות:*")).toBe(true);
+    expect(text.startsWith("🤔 *שמות שעדיין בסימן שאלה:*")).toBe(true);
   });
 
   it("keeps names without meanings, a blank line between sections, and the link on its own last line", () => {
@@ -48,7 +48,7 @@ describe("export message", () => {
         "🤔 *ואולי גם:*",
         "• נועה",
         "",
-        "מה דעתך? מצאנו אותם ב-ShemMatch 👶",
+        "מה דעתך? מצאתי אותם ב-ShemMatch 👶",
         "https://x",
       ].join("\n"),
     );

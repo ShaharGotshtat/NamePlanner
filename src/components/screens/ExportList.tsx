@@ -18,8 +18,8 @@ export function buildMessage(liked: Suggestion[], maybe: Suggestion[], favorite:
   const sections: string[][] = [];
   if (favorite) sections.push([`${title("⭐", "הבחירה הראשונה שלי:")} ${favorite.name.nameHe}`]);
   if (likedLines.length) sections.push([title("❤️", favorite ? "עוד שמות שאהבתי:" : "השמות שאהבתי:"), ...likedLines]);
-  if (maybeLines.length) sections.push([title("🤔", liked.length ? "ואולי גם:" : "שמות שעוד בהתלבטות:"), ...maybeLines]);
-  sections.push([`מה דעתך? מצאנו אותם ב-${APP_NAME_EN} 👶`, origin]);
+  if (maybeLines.length) sections.push([title("🤔", liked.length ? "ואולי גם:" : "שמות שעדיין בסימן שאלה:"), ...maybeLines]);
+  sections.push([`מה דעתך? מצאתי אותם ב-${APP_NAME_EN} 👶`, origin]);
   return sections.map((lines) => lines.join("\n")).join("\n\n");
 }
 
