@@ -7,7 +7,6 @@ import { displayMeaning } from "@/lib/names/catalog";
 import { roundRequest, summarySuggestions, unseenNames, useApp } from "@/lib/client/state";
 import type { Suggestion } from "@/lib/types";
 import { MascotSays, ThinkingMascotSays } from "../Mascot";
-import { TagInput } from "../TagInput";
 import { Button, ScreenTitle } from "../ui";
 import { ExportList } from "./ExportList";
 import { HEART_PATH, InfoIcon, NameSheet } from "./NameDetails";
@@ -253,16 +252,6 @@ function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
         <UnseenNames unseen={unseen} />
       </div>
 
-      <div className="mt-6">
-        <p className="mb-2 font-medium">שמות אהובים, גם אם הם תפוסים</p>
-        <TagInput
-          label="שם אהוב"
-          values={state.namesWeLike}
-          onChange={(namesWeLike) => update({ namesWeLike })}
-          placeholder="למשל: שם של ילד של חברים"
-        />
-        <p className="mt-1 text-xs text-ink-soft">בסבב הבא נחפש שמות בסגנון שלהם.</p>
-      </div>
     </>
   );
 }
