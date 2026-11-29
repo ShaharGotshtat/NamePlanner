@@ -41,7 +41,7 @@ const SCREENS = {
   'round-flipped': async (p) => {
     await toBoard(p);
     await flipCards(p, 3);
-    await p.getByRole('radio', { name: 'כן' }).first().click(T);
+    await p.getByRole('radio', { name: 'מעניין!' }).first().click(T);
   },
   'why-not': async (p) => {
     await toBoard(p);

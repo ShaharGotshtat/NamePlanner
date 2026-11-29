@@ -1,11 +1,44 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { Rating, Suggestion, Verdict } from "@/lib/types";
 
-const VERDICTS: { id: Exclude<Verdict, "taken">; label: string; selected: string }[] = [
-  { id: "interesting", label: "כן", selected: "border-rose-dark bg-rose-dark text-white" },
-  { id: "unsure", label: "אולי", selected: "border-lavender-dark bg-lavender-dark text-white" },
-  { id: "no", label: "לא", selected: "border-ink bg-ink text-white" },
+const HEART = "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z";
+
+/** The round icon buttons from the swipe-deck design, without their text, smaller to fit two cards in a row. */
+const VERDICTS: { id: Exclude<Verdict, "taken">; label: string; circle: string; idle: string; selected: string; icon: ReactNode }[] = [
+  {
+    id: "no",
+    label: "לא",
+    circle: "size-12 border-2 border-ink",
+    idle: "bg-white text-ink",
+    selected: "bg-ink text-white",
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    ),
+  },
+  {
+    id: "unsure",
+    label: "אולי",
+    circle: "size-10 border-2 border-lavender-dark font-display text-xl font-semibold",
+    idle: "bg-white text-lavender-dark",
+    selected: "bg-lavender-dark text-white",
+    icon: <span aria-hidden>?</span>,
+  },
+  {
+    id: "interesting",
+    label: "מעניין!",
+    circle: "size-12 bg-rose-dark text-white",
+    idle: "",
+    selected: "ring-2 ring-rose-dark ring-offset-2",
+    icon: (
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden fill="currentColor">
+        <path d={HEART} />
+      </svg>
+    ),
+  },
 ];
 
 const SEX_LABELS = { boy: "לבן", girl: "לבת", unisex: "יוניסקס" };
@@ -77,18 +110,23 @@ export function RoundCard({ suggestion, position, flipped, rating, showSex, onFl
           {reason}
         </p>
       )}
-      <div className="mt-auto grid grid-cols-3 gap-1 pt-1" role="radiogroup" aria-label={`הדירוג של ${name.nameHe}`}>
-        {VERDICTS.map((v) => (
-          <button
-            key={v.id}
-            role="radio"
-            aria-checked={rating?.verdict === v.id}
-            onClick={() => onRate(v.id)}
-            className={`min-h-11 rounded-2xl border-2 px-1 text-sm font-medium ${rating?.verdict === v.id ? v.selected : "border-line bg-white"}`}
-          >
-            {v.label}
-          </button>
-        ))}
+      <div className="mt-auto flex items-center justify-between pt-1" role="radiogroup" aria-label={`הדירוג של ${name.nameHe}`}>
+        {VERDICTS.map((v) => {
+          const checked = rating?.verdict === v.id;
+          const faded = !!rating?.verdict && !checked;
+          return (
+            <button
+              key={v.id}
+              role="radio"
+              aria-checked={checked}
+              aria-label={v.label}
+              onClick={() => onRate(v.id)}
+              className={`flex min-h-12 min-w-12 items-center justify-center transition-opacity ${faded ? "opacity-45" : ""}`}
+            >
+              <span className={`flex items-center justify-center rounded-full ${v.circle} ${checked ? v.selected : v.idle}`}>{v.icon}</span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
