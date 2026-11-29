@@ -8,8 +8,11 @@ import { Button } from "./ui";
 
 type View = "menu" | "delete";
 
-/** The header's "options" button. It opens a sheet that holds restarting and deleting all data. */
-export function OptionsButton({ className = "" }: { className?: string }) {
+/**
+ * The header's "options" button. It opens a sheet that holds restarting and deleting all data, and
+ * going back when the screen has no back link of its own.
+ */
+export function OptionsButton({ className = "", onBack }: { className?: string; onBack?: () => void }) {
   const [view, setView] = useState<View | null>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -30,12 +33,12 @@ export function OptionsButton({ className = "" }: { className?: string }) {
         <DotsIcon />
         אפשרויות
       </button>
-      {view && <OptionsSheet view={view} setView={setView} onClose={close} />}
+      {view && <OptionsSheet view={view} setView={setView} onClose={close} onBack={onBack} />}
     </>
   );
 }
 
-function OptionsSheet({ view, setView, onClose }: { view: View; setView: (v: View) => void; onClose: () => void }) {
+function OptionsSheet({ view, setView, onClose, onBack }: { view: View; setView: (v: View) => void; onClose: () => void; onBack?: () => void }) {
   const { state, startOver, deleteAll } = useApp();
   const panel = useRef<HTMLDivElement>(null);
 
@@ -63,6 +66,18 @@ function OptionsSheet({ view, setView, onClose }: { view: View; setView: (v: Vie
               מה עכשיו?
             </h2>
             <div className="mt-4 flex flex-col gap-3">
+              {onBack && (
+                <MenuRow
+                  tone="safe"
+                  icon={<span aria-hidden className="text-lg">→</span>}
+                  title="חזרה"
+                  hint="למסך הקודם. ההצבעות נשמרות."
+                  onClick={() => {
+                    onClose();
+                    onBack();
+                  }}
+                />
+              )}
               {canRestart(state) && (
                 <>
                   <MenuRow

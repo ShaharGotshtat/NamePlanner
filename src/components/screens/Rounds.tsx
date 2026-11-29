@@ -4,12 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { errorIdOf, fetchRound, withErrorId } from "@/lib/client/api";
 import { Prefetch } from "@/lib/client/prefetch";
 import { inputKey, runCheck } from "@/lib/client/preferences";
-import { roundRequest, unseenNames, useApp, type AppState } from "@/lib/client/state";
+import { roundRequest, useApp, type AppState } from "@/lib/client/state";
 import { ROUNDS_PER_PASS } from "@/lib/constants";
 import type { NameNote, Verdict } from "@/lib/types";
-import { Mascot, MascotSays, ThinkingMascot, type MascotMood } from "../Mascot";
+import { Mascot, ThinkingMascot, type MascotMood } from "../Mascot";
 import { Button, inputClass } from "../ui";
-import { FinishCheck } from "./FinishCheck";
 import { NameDetailsSheet } from "./NameDetailsSheet";
 import { RoundCard } from "./RoundCard";
 import { WhyNot } from "./WhyNot";
@@ -50,10 +49,8 @@ export function Rounds() {
   // The name whose details sheet is open, and the name just turned down, whose "why not?" bar shows.
   const [detailsId, setDetailsId] = useState<number | null>(null);
   const [whyNotId, setWhyNotId] = useState<number | null>(null);
-  const [tipSeen, setTipSeen] = useState(false);
   // Notes that came from the "why not?" bar. They belong to the No, so a new vote clears them.
   const whyNotNotes = useRef(new Set<number>());
-  const [finishCheck, setFinishCheck] = useState(false);
 
   const round = currentRound(state);
   const roundNumber = state.rounds.filter((r) => r.pass === state.pass).length;
@@ -240,25 +237,13 @@ export function Rounds() {
     );
   }
 
-  const anyInteresting = Object.values(state.ratings).some((r) => r.verdict === "interesting");
   const allRated = round.suggestions.every((x) => state.ratings[x.name.id]?.verdict);
   const flipped = new Set(round.flipped ?? []);
   const details = round.suggestions.find((x) => x.name.id === detailsId);
   const whyNot = round.suggestions.find((x) => x.name.id === whyNotId && state.ratings[x.name.id]?.verdict === "no");
-  const showTip = roundNumber === 1 && !tipSeen && flipped.size > 0;
-
-  const unseenCount = unseenNames(state)?.names.length ?? 0;
-  const toSummary = () => (unseenCount ? setFinishCheck(true) : update({ step: "summary" }));
 
   return (
     <div className={whyNot ? "pb-40" : ""}>
-      {finishCheck && (
-        <FinishCheck
-          count={unseenCount}
-          onKeepGoing={() => setFinishCheck(false)}
-          onFinish={() => update({ step: "summary" })}
-        />
-      )}
       <div className="mb-4 flex min-h-11 items-center justify-between">
         <div className="flex items-center gap-2">
           <Mascot key={lastVerdict ?? "start"} mood={HEADER_MOOD[lastVerdict ?? "start"]} size={44} className="animate-mascot-pop" />
@@ -266,13 +251,7 @@ export function Rounds() {
             סבב {roundNumber} מתוך {ROUNDS_PER_PASS}
           </h1>
         </div>
-        {anyInteresting && (
-          <Button variant="secondary" className="animate-name-reveal text-sm" onClick={toSummary}>
-            לסיכום
-          </Button>
-        )}
       </div>
-      <p className="mb-4 text-xs text-ink-soft">ההצעות נוצרות בבינה מלאכותית. כדאי לבדוק כל שם לפני הרישום.</p>
       {roundNumber === 1 && state.profile?.summary && (
         <p className="mb-4 rounded-xl bg-lavender-soft px-3 py-2 text-xs">{state.profile.summary}</p>
       )}
@@ -281,11 +260,6 @@ export function Rounds() {
       )}
       {roundNumber === 1 && round.notice && <p className="mb-4 rounded-xl bg-lavender-soft px-3 py-2 text-xs">{round.notice}</p>}
 
-      {showTip && (
-        <MascotSays mood="happy" size={40} className="mb-3 text-sm">
-          טיפ: לחיצה על ⓘ פותחת את כל הפרטים על השם.
-        </MascotSays>
-      )}
 
       <div className="grid grid-cols-2 gap-2.5">
         {round.suggestions.map((x, i) => (
@@ -298,7 +272,6 @@ export function Rounds() {
             showSex={state.babySex === "unknown"}
             onFlip={() => flip(x.name.id)}
             onInfo={() => {
-              setTipSeen(true);
               setWhyNotId(null);
               setDetailsId(x.name.id);
             }}
