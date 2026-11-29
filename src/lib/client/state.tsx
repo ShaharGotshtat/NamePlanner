@@ -32,6 +32,8 @@ export interface RoundState {
 /** Everything the parent enters. It lives only in this browser's local storage. */
 export interface AppState {
   step: Step;
+  /** The screen the parent left by tapping the logo, so the welcome screen can lead back to it. */
+  resumeStep: Step | null;
   terms: { version: string; acceptedAt: string } | null;
   babySex: BabySex | null;
   /** The due date as YYYY-MM-DD. Only the values derived from it are sent to the server. */
@@ -62,6 +64,7 @@ export interface AppState {
 
 export const initialState: AppState = {
   step: "welcome",
+  resumeStep: null,
   terms: null,
   babySex: null,
   dueDate: "",
@@ -121,8 +124,10 @@ export function restore(saved: Saved | null, now = Date.now()): { state: AppStat
   const { savedAt, ...rest } = saved;
   const state: AppState = { ...initialState, ...rest, chips: knownChips(rest.chips) };
   const idle = savedAt === undefined || now - savedAt >= IDLE_RESTART_MS;
-  const reachedSummary = state.step === "summary" || state.pass > 1;
-  if (!idle || state.step === "welcome" || reachedSummary) return { state, restarted: false };
+  // A parent who tapped the logo is still mid-search on the screen they left.
+  const step = state.resumeStep ?? state.step;
+  const reachedSummary = step === "summary" || state.pass > 1;
+  if (!idle || step === "welcome" || reachedSummary) return { state, restarted: false };
   return { state: { ...state, ...restartPatch(state) }, restarted: true };
 }
 
@@ -206,6 +211,7 @@ export function declinedNames(s: AppState): string[] {
 export function restartPatch(s: AppState): Partial<AppState> {
   return {
     step: initialState.step,
+    resumeStep: initialState.resumeStep,
     declined: declinedNames(s),
     pass: initialState.pass,
     rounds: initialState.rounds,

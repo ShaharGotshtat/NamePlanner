@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { startSession } from "@/lib/client/api";
+import { resumePatch } from "@/lib/client/navigation";
 import { useApp } from "@/lib/client/state";
 import { canStart } from "@/lib/client/welcome";
 import { TERMS_VERSION } from "@/lib/constants";
@@ -24,7 +25,8 @@ export function Welcome() {
     startSession()
       .then(({ open, token }) => {
         setOpen(open);
-        update({ token });
+        // Coming back through the logo keeps the running session, so its limits carry on.
+        update((s) => (s.resumeStep && s.token ? {} : { token }));
       })
       .catch(() => setOpen(true));
   }, [update]);
@@ -33,6 +35,7 @@ export function Welcome() {
 
   const start = () =>
     update({ step: "family", terms: { version: TERMS_VERSION, acceptedAt: new Date().toISOString() } });
+  const resume = () => update(resumePatch(state));
 
   return (
     <div className="pt-8">
@@ -75,7 +78,12 @@ export function Welcome() {
         </p>
       )}
 
-      {open === false ? (
+      {state.resumeStep ? (
+        // Back from the logo: the search already started, so the daily budget does not block it.
+        <Button className="mt-8 w-full text-lg" disabled={state.babySex === null} onClick={resume}>
+          להמשיך מאיפה שעצרנו
+        </Button>
+      ) : open === false ? (
         <p className="mt-8 rounded-2xl bg-white p-4 text-center font-medium">
           היום כבר מלא אצלנו. נשמח לראותכם מחר!
         </p>

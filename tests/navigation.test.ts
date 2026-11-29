@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backPatch } from "@/lib/client/navigation";
+import { backPatch, homePatch, resumePatch } from "@/lib/client/navigation";
 import { initialState, type AppState } from "@/lib/client/state";
 
 const at = (patch: Partial<AppState>): AppState => ({ ...initialState, ...patch });
@@ -33,5 +33,19 @@ describe("backPatch", () => {
 
   it("goes from a summary with no rounds back to preferences", () => {
     expect(backPatch(at({ step: "summary" }))).toEqual({ step: "preferences" });
+  });
+});
+
+describe("logo to home", () => {
+  it("goes to welcome and remembers the screen, keeping everything else", () => {
+    expect(homePatch(at({ step: "rounds" }))).toEqual({ step: "welcome", resumeStep: "rounds" });
+    expect(homePatch(at({ step: "summary" }))).toEqual({ step: "welcome", resumeStep: "summary" });
+    expect(homePatch(at({ step: "welcome" }))).toBeNull();
+  });
+
+  it("continues, or goes back, from welcome to the screen the parent left", () => {
+    const home = at({ step: "welcome", resumeStep: "preferences" });
+    expect(resumePatch(home)).toEqual({ step: "preferences", resumeStep: null });
+    expect(backPatch(home)).toEqual({ step: "preferences", resumeStep: null });
   });
 });
