@@ -39,9 +39,9 @@ describe("strict letter wishes are hard filters", () => {
 
   it("shows fewer names, never off-letter ones, when too few match", () => {
     const ranked = rankCandidates(pool, request({ babySex: "unknown", profile: letters("starting", ["ס"]) }));
-    expect(ranked.map((c) => c.entry.nameHe)).toEqual(["סתיו"]);
-    expect(pickDiverse(ranked, "unknown").map((c) => c.entry.nameHe)).toEqual(["סתיו"]);
-    expect(shown(letters("starting", ["ץ"]))).toEqual([]);
+    expect(ranked.map((c) => c.entry.nameHe)).toEqual(["סהר", "סתיו"]);
+    expect(pickDiverse(ranked, "unknown").map((c) => c.entry.nameHe)).toEqual(["סהר", "סתיו"]);
+    expect(shown(letters("starting", ["ק"]))).toEqual([]);
   });
 
   it("folds final letters on both sides", () => {
@@ -80,9 +80,9 @@ describe("strict letter wishes are hard filters", () => {
 
 describe("preferred wishes only add to the score", () => {
   it("ranks matching names first and keeps the rest", () => {
-    const out = shown(letters("starting", ["נ"], "want", "want"));
-    expect(out[0].startsWith("נ")).toBe(true);
-    expect(out.some((n) => !n.startsWith("נ"))).toBe(true);
+    const out = shown(letters("starting", ["ס"], "want", "want"));
+    expect(out[0].startsWith("ס")).toBe(true);
+    expect(out.some((n) => !n.startsWith("ס"))).toBe(true);
   });
 
   it("applies to any facet, not only letters", () => {
@@ -105,7 +105,7 @@ describe("round size", () => {
   });
 
   it("spreads fewer than 12 names over the 3 rounds", () => {
-    const req = request({ babySex: "unknown", profile: letters("starting", ["נ", "ס"]) });
+    const req = request({ babySex: "unknown", profile: letters("starting", ["ס"]) });
     const count = rankCandidates(pool, req).length;
     expect(count).toBeLessThan(12);
     expect(roundSizeFor(pool, req)).toBe(Math.ceil(count / 3));
