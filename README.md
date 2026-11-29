@@ -11,7 +11,7 @@ npm run dev                  # http://localhost:3000
 npm test
 ```
 
-With no environment variables the app runs on a 56-name sample (`data/names.sample.json`), keeps counters in memory, and writes every suggestion with the built-in ranking and standard explanations. Add `ANTHROPIC_API_KEY` to have Claude pick names and write the reasons.
+With no environment variables the app runs on a 200-name sample (`data/names.sample.json`), keeps counters in memory, and writes every suggestion with the built-in ranking and standard explanations. Add `ANTHROPIC_API_KEY` to have Claude pick names and write the reasons.
 
 ## How it works
 
