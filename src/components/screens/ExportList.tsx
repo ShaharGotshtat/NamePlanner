@@ -21,7 +21,7 @@ export function buildMessage(liked: Suggestion[], maybe: Suggestion[], favorite:
   const likedTitle = favorite
     ? likedNames.length === 1 ? "אהבתי גם את:" : "עוד שמות שאהבתי:"
     : likedNames.length === 1 ? "השם שאהבתי:" : "השמות שאהבתי:";
-  const maybeTitle = liked.length ? "ואולי גם:" : maybeNames.length === 1 ? "השם שעדיין בסימן שאלה:" : "שמות שעדיין בסימן שאלה:";
+  const maybeTitle = favorite || likedNames.length ? "ואולי גם:" : maybeNames.length === 1 ? "השם שעדיין בסימן שאלה:" : "שמות שעדיין בסימן שאלה:";
   const sections: string[][] = [[`חיפשתי שמות לבייבי ב-${APP_NAME_EN}!`]];
   if (favorite) sections.push([`${title("⭐", "הבחירה הראשונה שלי:")} ${favorite.name.nameHe} 🥰`]);
   if (likedNames.length) sections.push(section(title("❤️", likedTitle), likedNames));

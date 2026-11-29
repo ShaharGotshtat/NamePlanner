@@ -40,6 +40,7 @@ describe("export message", () => {
     const text = buildMessage([tamar, shira], [noa], tamar, "https://x");
     expect(text).toContain("\n❤️ *אהבתי גם את:* שירה\n");
     expect(text).toContain("\n🤔 *ואולי גם:* נועה\n");
+    expect(buildMessage([], [tamar, noa], tamar, "https://x")).toContain("\n🤔 *ואולי גם:* נועה\n");
     expect(buildMessage([], [noa], null, "https://x")).toContain("\n🤔 *השם שעדיין בסימן שאלה:* נועה\n");
   });
 
