@@ -1,5 +1,6 @@
 import { APP_VERSION } from "@/lib/constants";
 import { reportError, track } from "./journey";
+import type { NameMatch } from "@/lib/names/search";
 import type { NameNote, ParsedProfile, RoundRequest, Suggestion } from "@/lib/types";
 
 export class ApiError extends Error {
@@ -111,3 +112,10 @@ export const sendReport = (input: ReportInput, token: string | null) =>
     { ...input, appVersion: APP_VERSION, device: `${navigator.userAgent.slice(0, 150)} ${innerWidth}x${innerHeight}` },
     token,
   );
+
+/** Names that start with the typed text, for the name search box. */
+export async function searchNames(q: string, signal?: AbortSignal): Promise<NameMatch[]> {
+  const response = await fetch(`/api/names?q=${encodeURIComponent(q)}`, { signal });
+  if (!response.ok) throw new ApiError(response.status, response.headers.get("x-request-id"));
+  return (await response.json()).matches;
+}

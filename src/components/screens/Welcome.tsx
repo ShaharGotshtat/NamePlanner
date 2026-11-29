@@ -9,6 +9,7 @@ import { TERMS_VERSION } from "@/lib/constants";
 import { deriveFromDueDate } from "@/lib/due-date";
 import type { BabySex } from "@/lib/types";
 import { Mascot, Wordmark, WordmarkEn } from "../Mascot";
+import { NameSearch } from "../NameSearch";
 import { Button, inputClass, Toggle } from "../ui";
 
 const SEXES: { id: BabySex; label: string }[] = [
@@ -92,6 +93,8 @@ export function Welcome() {
           בואו נתחיל!
         </Button>
       )}
+
+      <NameSearch className="mt-6" />
     </div>
   );
 }

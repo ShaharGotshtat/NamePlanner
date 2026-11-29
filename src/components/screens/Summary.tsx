@@ -7,6 +7,7 @@ import { displayMeaning } from "@/lib/names/catalog";
 import { roundRequest, summarySuggestions, useApp } from "@/lib/client/state";
 import type { Suggestion } from "@/lib/types";
 import { MascotSays, ThinkingMascotSays } from "../Mascot";
+import { NameSearch } from "../NameSearch";
 import { Button, ScreenTitle } from "../ui";
 import { ExportList } from "./ExportList";
 import { HEART_PATH, InfoIcon, NameSheet } from "./NameDetails";
@@ -62,6 +63,7 @@ export function Summary() {
           </Button>
         </>
       )}
+      <NameSearch className="mt-6" />
     </div>
   );
 }
