@@ -8,13 +8,21 @@ import { dueChipLabel } from "@/lib/links";
 import { needsCheck, runCheck } from "@/lib/client/preferences";
 import { useApp, type AppState } from "@/lib/client/state";
 import type { ChipId, ChipLevel } from "@/lib/types";
-import { TagInput } from "../TagInput";
+import { parseNameList } from "@/lib/name-list";
+import { NameListField } from "../NameListField";
 import { Button, inputClass, ScreenTitle } from "../ui";
 
 export function Preferences() {
   const { state, update } = useApp();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // Raw text, so separators the parent is still typing are not swallowed by the parser.
+  const [likedDraft, setLikedDraft] = useState(() => state.namesWeLike.join(", "));
+
+  const setLiked = (text: string) => {
+    setLikedDraft(text);
+    update({ namesWeLike: parseNameList(text) });
+  };
 
   const pending = needsCheck(state);
 
@@ -60,7 +68,7 @@ export function Preferences() {
 
   return (
     <div>
-      <ScreenTitle mood="happy" subtitle="לחיצה אחת: רצוי. שנייה: חובה. שלישית: מבטלת.">מה חשוב לכם בשם?</ScreenTitle>
+      <ScreenTitle mood="happy">מה חשוב לכם בשם?</ScreenTitle>
 
       <div aria-hidden className="-mt-3 mb-4 flex items-center gap-2 text-xs text-ink-soft">
         <span className="rounded-full border-2 border-line bg-white px-2.5 py-1 text-ink">לא חשוב</span>
@@ -73,7 +81,10 @@ export function Preferences() {
       </div>
 
       <div role="group" aria-label="מה חשוב לכם" className="flex flex-wrap gap-2">
-        {CHIPS.map((chip) => (
+        {[...CHIPS]
+          .sort((a, b) => orderOf(a.id) - orderOf(b.id))
+          .filter((chip) => chip.id !== "dueDateLink" || state.dueDerived)
+          .map((chip) => (
           <ChipButton
             key={chip.id}
             chip={chip.id === "dueDateLink" && state.dueDerived ? { ...chip, label: dueChipLabel(state.dueDerived) } : chip}
@@ -93,12 +104,13 @@ export function Preferences() {
         </p>
       )}
 
-      <div className="mt-8">
-        <p className="mb-2 font-medium">
-          שמות אהובים <span className="text-sm font-normal text-ink-soft">(נלמד מהסגנון שלהם, בלי להציע אותם)</span>
-        </p>
-        <TagInput label="שם אהוב" values={state.namesWeLike} onChange={(namesWeLike) => update({ namesWeLike })} placeholder="למשל: תמר" />
-      </div>
+      <NameListField
+        className="mt-8 block"
+        label={<>שמות אהובים <span className="text-sm font-normal text-ink-soft">(נלמד מהסגנון שלהם, בלי להציע אותם)</span></>}
+        placeholder="למשל: תמר, נועה"
+        value={likedDraft}
+        onChange={setLiked}
+      />
 
       {!state.freeTextDisabled && (
         <label className="mt-8 block">
@@ -121,6 +133,20 @@ export function Preferences() {
     </div>
   );
 }
+
+/** Short chips are paired with long ones so that two fit on a phone-width line. */
+const CHIP_ORDER: ChipId[] = [
+  "notTop20",
+  "englishFriendly",
+  "clearMeaning",
+  "noUnisex",
+  "grandparentFriendly",
+  "oneSpelling",
+  "dueDateLink",
+  "fitsSiblings",
+  "flowsWithSurname",
+];
+const orderOf = (id: ChipId) => (CHIP_ORDER.includes(id) ? CHIP_ORDER.indexOf(id) : CHIP_ORDER.length);
 
 const LEVEL_STYLES: Record<ChipLevel | "off", string> = {
   off: "border-line bg-white text-ink hover:border-lavender-dark/50",
@@ -148,7 +174,7 @@ function ChipButton({ chip, level, hint, onClick }: { chip: ChipDefinition; leve
   const variants: { key: ChipLevel | "off"; content: ReactNode }[] = [
     { key: "off", content: chip.label },
     ...(chip.filter ? [] : [{ key: "want" as const, content: <>✓ {chip.label}</> }]),
-    { key: "must", content: <><LockIcon /> {chip.label} · חובה</> },
+    { key: "must", content: <><LockIcon /> {chip.label}</> },
   ];
   return (
     <button
@@ -156,7 +182,7 @@ function ChipButton({ chip, level, hint, onClick }: { chip: ChipDefinition; leve
       disabled={!!hint}
       aria-label={hint ? `${chip.label}: ${hint}` : `${chip.label}: ${LEVEL_NAMES[state]}`}
       onClick={onClick}
-      className={`min-h-11 rounded-full border-2 px-4 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${LEVEL_STYLES[state]}`}
+      className={`min-h-9 rounded-full border-2 px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${LEVEL_STYLES[state]}`}
     >
       {hint ? (
         <>
