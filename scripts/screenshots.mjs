@@ -36,7 +36,7 @@ async function toFirstName(p) {
 }
 // Votes through all three rounds. Default: one liked name and three maybes, the rest No.
 const MIXED = ['אולי', 'לא', 'אולי', 'מעניין!', 'לא', 'לא', 'לא', 'לא', 'אולי', 'לא', 'לא', 'לא'];
-async function toSummary(p, votes = MIXED, done = 'ייצוא הרשימה') {
+async function toSummary(p, votes = MIXED, done = 'עוד סבב של שמות חדשים') {
   await toFirstName(p);
   for (let i = 0; i < votes.length; i++) {
     if (i % 4 === 0 && i > 0) await p.getByText(/לחשיפת השם/).click(F);
@@ -90,6 +90,7 @@ const jobs = versions.flatMap(([tag, base]) => Object.entries(VIEWPORTS).flatMap
   screens.map(async (screen) => {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
     await page.goto(base, { waitUntil: 'domcontentloaded' });
+    await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' }); // the dev-mode badge
     const opts = (await SCREENS[screen](page)) ?? {};
     const path = join(out, `${tag}-${vp}-${screen}.png`);
     await page.screenshot({ path, fullPage: opts.fullPage ?? true });
