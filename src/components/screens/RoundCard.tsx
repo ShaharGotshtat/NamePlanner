@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import type { Rating, Suggestion, Verdict } from "@/lib/types";
 
 const HEART = "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z";
@@ -30,16 +30,28 @@ const VERDICTS: { id: Exclude<Verdict, "taken">; label: string; circle: string; 
   {
     id: "interesting",
     label: "מעניין!",
-    circle: "size-12 bg-rose-dark text-white",
-    idle: "",
-    selected: "ring-2 ring-rose-dark ring-offset-2",
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden fill="currentColor">
-        <path d={HEART} />
-      </svg>
-    ),
+    circle: "size-12 border-2",
+    idle: "border-rose bg-transparent",
+    selected: "border-rose-dark bg-rose-dark text-white ring-2 ring-rose-dark ring-offset-2",
+    icon: null,
   },
 ];
+
+/** Unvoted: a pink-to-blue heart on a clear circle, so it doesn't look chosen. Voted: white on the filled circle. */
+function Heart({ filled }: { filled: boolean }) {
+  const id = useId();
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="var(--color-rose-dark)" />
+          <stop offset="1" stopColor="var(--color-lavender-dark)" />
+        </linearGradient>
+      </defs>
+      <path d={HEART} fill={filled ? "currentColor" : `url(#${id})`} />
+    </svg>
+  );
+}
 
 const SEX_LABELS = { boy: "לבן", girl: "לבת", unisex: "יוניסקס" };
 
@@ -123,7 +135,7 @@ export function RoundCard({ suggestion, position, flipped, rating, showSex, onFl
               onClick={() => onRate(v.id)}
               className={`flex min-h-12 min-w-12 items-center justify-center transition-opacity ${faded ? "opacity-45" : ""}`}
             >
-              <span className={`flex items-center justify-center rounded-full ${v.circle} ${checked ? v.selected : v.idle}`}>{v.icon}</span>
+              <span className={`flex items-center justify-center rounded-full ${v.circle} ${checked ? v.selected : v.idle}`}>{v.icon ?? <Heart filled={checked} />}</span>
             </button>
           );
         })}
