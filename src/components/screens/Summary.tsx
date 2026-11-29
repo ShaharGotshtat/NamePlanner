@@ -6,7 +6,7 @@ import { fetchOurPick } from "@/lib/client/api";
 import { displayMeaning } from "@/lib/names/catalog";
 import { roundRequest, summarySuggestions, useApp } from "@/lib/client/state";
 import type { Suggestion } from "@/lib/types";
-import { MascotSays, ThinkingMascotSays } from "../Mascot";
+import { ThinkingMascotSays } from "../Mascot";
 import { Button, ScreenTitle } from "../ui";
 import { ExportList } from "./ExportList";
 import { HEART_PATH, InfoIcon, NameSheet } from "./NameDetails";
@@ -36,11 +36,6 @@ export function Summary() {
           <ScreenTitle mood={favorite ? "cheer" : interesting.length ? "happy" : "idea"} subtitle="איזה הכי? אפשר לשנות בכל רגע.">
             {summaryTitle(interesting.length, unsure.length)}
           </ScreenTitle>
-          {!favorite && (
-            <MascotSays mood="happy" size={40} className="mb-3 text-sm">
-              טיפ: לחיצה על שם בוחרת אותו כבחירה הראשונה, ו-ⓘ פותחת את כל הפרטים.
-            </MascotSays>
-          )}
           <FavoritePicker
             liked={interesting}
             maybe={unsure}
