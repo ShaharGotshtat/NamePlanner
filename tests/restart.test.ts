@@ -49,3 +49,19 @@ describe("restartPatch", () => {
     expect(roundRequest(s).declined).toEqual(["תמר", "יעל"]);
   });
 });
+
+describe("our pick turned down", () => {
+  it("is remembered as declined after a restart", () => {
+    const pick = suggestion("שירה");
+    const s: AppState = {
+      ...initialState,
+      rounds: [{ pass: 1, suggestions: [suggestion("תמר")], completed: true }],
+      ratings: {
+        [byName("תמר").id]: { nameId: byName("תמר").id, verdict: "no" },
+        [pick.name.id]: { nameId: pick.name.id, verdict: "no" },
+      },
+      ourPick: { pass: 1, suggestion: pick, dismissed: true },
+    };
+    expect(restartPatch(s).declined).toEqual(expect.arrayContaining(["תמר", "שירה"]));
+  });
+});

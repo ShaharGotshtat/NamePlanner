@@ -188,9 +188,17 @@ export const shownIds = (s: AppState) => s.rounds.flatMap((r) => r.suggestions.m
 
 export const shownSuggestions = (s: AppState) => s.rounds.flatMap((r) => r.suggestions);
 
+/** The names on the summary: every name shown in the rounds, plus our pick once it got a vote. */
+export function summarySuggestions(s: AppState): Suggestion[] {
+  const shown = shownSuggestions(s);
+  const pick = s.ourPick?.suggestion;
+  const pickVoted = pick && s.ratings[pick.name.id]?.verdict && !shown.some((x) => x.name.id === pick.name.id);
+  return pickVoted ? [...shown, pick] : shown;
+}
+
 /** Every name the parent turned down, in this search or an earlier one. */
 export function declinedNames(s: AppState): string[] {
-  const now = shownSuggestions(s).filter((x) => s.ratings[x.name.id]?.verdict === "no").map((x) => x.name.nameHe);
+  const now = summarySuggestions(s).filter((x) => s.ratings[x.name.id]?.verdict === "no").map((x) => x.name.nameHe);
   return [...new Set([...s.declined, ...now])];
 }
 

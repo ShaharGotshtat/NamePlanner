@@ -35,15 +35,17 @@ async function flipCards(p, count) {
   for (let k = 1; k <= count; k++) await p.getByRole('button', { name: new RegExp(`^קלף הפוך ${k}\\.`) }).click(T);
   await p.locator('section h2').nth(count - 1).waitFor(T);
 }
-// Votes through all three rounds. Default: one liked name and three maybes, the rest No.
-const MIXED = ['אולי', 'לא', 'אולי', 'מעניין!', 'לא', 'לא', 'לא', 'לא', 'אולי', 'לא', 'לא', 'לא'];
+// Votes through all three rounds of 6 cards. Default: one liked name and three maybes, the rest No.
+const MIXED = ['אולי', 'לא', 'אולי', 'מעניין!', 'לא', 'לא', 'לא', 'לא', 'אולי', 'לא', 'לא', 'לא', 'לא', 'לא', 'לא', 'לא', 'לא', 'לא'];
 async function toSummary(p, votes = MIXED, done = 'עוד סבב של שמות חדשים') {
-  await toFirstName(p);
-  for (let i = 0; i < votes.length; i++) {
-    if (i % 4 === 0 && i > 0) await p.getByText(/לחשיפת השם/).click(F);
-    await p.getByRole('radio', { name: votes[i], exact: true }).click(T);
-    const next = i % 4 < 3 ? 'לשם הבא' : i < votes.length - 1 ? 'לסבב הבא' : 'לסיכום';
-    await p.getByRole('button', { name: next, exact: true }).last().click(T);
+  await toBoard(p);
+  for (let r = 0; r < 3; r++) {
+    if (r > 0) await p.getByRole('button', { name: /^קלף הפוך 1\./ }).waitFor(T);
+    await flipCards(p, 6);
+    for (let k = 0; k < 6; k++) {
+      await p.locator('section').nth(k).getByRole('radio', { name: votes[r * 6 + k], exact: true }).click(T);
+    }
+    await p.getByRole('button', { name: r < 2 ? 'לסבב הבא' : 'לסיכום', exact: true }).last().click(T);
   }
   await p.getByText(done).first().waitFor(T);
 }
@@ -95,9 +97,9 @@ const SCREENS = {
   },
   'summary-maybe-only': (p) => toSummary(p, MIXED.map((v) => (v === 'מעניין!' ? 'לא' : v))),
   'summary-no-match': async (p) => {
-    await toSummary(p, MIXED.map(() => 'לא'), 'עוד לא מצאנו');
+    await toSummary(p, MIXED.map(() => 'לא'));
+    await p.getByRole('button', { name: /^קלף הפוך\./ }).waitFor(T);
   },
-
 
 };
 const VIEWPORTS = { mobile: [390, 844], desktop: [1280, 800] };

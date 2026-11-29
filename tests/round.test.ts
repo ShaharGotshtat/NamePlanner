@@ -91,34 +91,18 @@ describe("pickDiverse", () => {
 });
 
 describe("chooseOurPick", () => {
-  it("prefers a name without a vote over a Not sure name", () => {
-    const [a, b, c] = ["תמר", "נועה", "שירה"].map(byName);
-    const req = request({
-      shownIds: [a.id, b.id, c.id],
-      ratings: [
-        { nameId: a.id, verdict: "no" },
-        { nameId: b.id, verdict: "unsure" },
-      ],
-    });
-    expect(chooseOurPick(names, req)?.entry.nameHe).toBe("שירה");
+  it("picks a name that was never shown, the top of the next candidate pool", () => {
+    const shown = ["תמר", "נועה", "שירה"].map(byName);
+    const req = request({ shownIds: shown.map((n) => n.id), ratings: shown.map((n) => ({ nameId: n.id, verdict: "no" as const })) });
+    const pick = chooseOurPick(names, req);
+    expect(pick).not.toBeNull();
+    expect(shown.map((n) => n.id)).not.toContain(pick!.entry.id);
+    expect(pick!.entry.id).toBe(rankCandidates(names, req)[0].entry.id);
   });
 
-  it("falls back to a Not sure name and never picks a name marked No", () => {
-    const [a, b, c] = ["תמר", "נועה", "שירה"].map(byName);
-    const req = request({
-      shownIds: [a.id, b.id, c.id],
-      ratings: [
-        { nameId: a.id, verdict: "no" },
-        { nameId: b.id, verdict: "unsure" },
-        { nameId: c.id, verdict: "no" },
-      ],
-    });
-    expect(chooseOurPick(names, req)?.entry.nameHe).toBe("נועה");
-  });
-
-  it("returns null when every shown name was rejected", () => {
-    const a = byName("תמר");
-    expect(chooseOurPick(names, request({ shownIds: [a.id], ratings: [{ nameId: a.id, verdict: "no" }] }))).toBeNull();
+  it("returns null when no name is left to suggest", () => {
+    const all = names.map((n) => n.id);
+    expect(chooseOurPick(names, request({ shownIds: all }))).toBeNull();
   });
 });
 

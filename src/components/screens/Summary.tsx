@@ -4,17 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "@/lib/client/analytics";
 import { fetchOurPick } from "@/lib/client/api";
 import { displayMeaning } from "@/lib/names/catalog";
-import { roundRequest, shownSuggestions, useApp } from "@/lib/client/state";
+import { roundRequest, summarySuggestions, useApp } from "@/lib/client/state";
 import type { Suggestion } from "@/lib/types";
 import { MascotSays, ThinkingMascotSays } from "../Mascot";
-import { TagInput } from "../TagInput";
 import { Button, ScreenTitle } from "../ui";
 import { ExportList } from "./ExportList";
 import { HEART_PATH, InfoIcon, NameSheet } from "./NameDetails";
 
 export function Summary() {
   const { state, update } = useApp();
-  const shown = shownSuggestions(state);
+  // A pick liked on this search's no-match screen stays there; it joins the summary of the next searches.
+  const pickNow = state.ourPick?.pass === state.pass ? state.ourPick.suggestion : null;
+  const shown = summarySuggestions(state).filter((x) => x.name.id !== pickNow?.name.id);
   const verdictOf = (s: Suggestion) => state.ratings[s.name.id]?.verdict;
 
   const interesting = shown.filter((s) => verdictOf(s) === "interesting");
@@ -168,7 +169,9 @@ function FavoriteCard({
         {on && surname && <span className="text-sm font-medium text-rose-deep">{`${s.name.niqqud} ${surname}`}</span>}
         <span className="mt-auto flex items-center gap-2 pt-1">
           <VoteMark isMaybe={isMaybe} />
-          {on && <span className="shrink-0 rounded-full bg-rose-dark px-2.5 py-1 text-xs font-medium whitespace-nowrap text-white">הבחירה הראשונה</span>}
+          {on && (
+            <span className="shrink-0 rounded-full bg-rose-dark px-2.5 py-1 text-xs font-medium whitespace-nowrap text-white">הבחירה הראשונה</span>
+          )}
         </span>
       </label>
       <button
@@ -191,6 +194,7 @@ function NoMatch() {
   const requested = useRef(false);
   const pick = state.ourPick?.pass === state.pass ? state.ourPick : null;
 
+  // Our pick is one more name for a search where every name shown got a No.
   useEffect(() => {
     if (pick || requested.current) return;
     requested.current = true;
@@ -201,6 +205,11 @@ function NoMatch() {
       .finally(() => setLoading(false));
   }, [pick, state, update]);
 
+  // The title invites one more name while our pick is loading or waiting for a vote.
+  const offering = loading || (!!pick?.suggestion && !pick.dismissed);
+
+  const pickLiked = !!pick?.suggestion && state.ratings[pick.suggestion.name.id]?.verdict === "interesting";
+
   const markInteresting = (s: Suggestion) => {
     trackEvent({ name: "our_pick", props: { action: "accepted" } });
     update((st) => ({ ratings: { ...st.ratings, [s.name.id]: { nameId: s.name.id, verdict: "interesting" } }, favoriteId: s.name.id }));
@@ -208,31 +217,21 @@ function NoMatch() {
 
   return (
     <>
-      <ScreenTitle mood="hopeful">עוד לא מצאנו את השם המושלם, אפשר להמשיך לחפש!</ScreenTitle>
-
-      <div className="mt-6">
-        <p className="mb-2 font-medium">שמות אהובים, גם אם הם תפוסים</p>
-        <TagInput
-          label="שם אהוב"
-          values={state.namesWeLike}
-          onChange={(namesWeLike) => update({ namesWeLike })}
-          placeholder="למשל: שם של ילד של חברים"
-        />
-        <p className="mt-1 text-xs text-ink-soft">בסבב הבא נחפש שמות בסגנון שלהם.</p>
-      </div>
-
+      <ScreenTitle mood={pickLiked ? "happy" : offering ? "sad" : "hopeful"}>{offering ? "חבל שאף שם לא התאים, שננסה עוד אחד?" : "עוד לא מצאנו את השם המושלם, אפשר להמשיך לחפש!"}</ScreenTitle>
       {loading && <ThinkingMascotSays className="mt-6">עוד רגע נבחר שם...</ThinkingMascotSays>}
       {pick?.suggestion && !pick.dismissed && (
         <OurPickCard
           suggestion={pick.suggestion}
-          label={
-            state.ratings[pick.suggestion.name.id]?.verdict === "unsure" ? "הבחירה שלנו, מתוך השמות שסימנתם \"אולי\"" : "הבחירה שלנו, מתוך השמות שעוד לא סימנתם"
-          }
           showSex={state.babySex === "unknown"}
+          liked={pickLiked}
           onYes={() => markInteresting(pick.suggestion!)}
           onNo={() => {
             trackEvent({ name: "our_pick", props: { action: "dismissed" } });
-            update({ ourPick: { ...pick, dismissed: true } });
+            // Saved as a No, so the name is not suggested again.
+            update((st) => ({
+              ourPick: { ...pick, dismissed: true },
+              ratings: { ...st.ratings, [pick.suggestion!.name.id]: { nameId: pick.suggestion!.name.id, verdict: "no" } },
+            }));
           }}
         />
       )}
@@ -240,25 +239,44 @@ function NoMatch() {
   );
 }
 
-/** Our pick as a round-board card, with the board's ✕ and heart buttons. */
+/** Our pick as a round-board card: face down until tapped, then the name with the board's ✕ and heart buttons. A heart saves it and the card stays on this screen. */
 function OurPickCard({
   suggestion: s,
-  label,
   showSex,
+  liked,
   onYes,
   onNo,
 }: {
   suggestion: Suggestion;
-  label: string;
   showSex: boolean;
+  liked: boolean;
   onYes: () => void;
   onNo: () => void;
 }) {
   const [infoOpen, setInfoOpen] = useState(false);
+  const [flipped, setFlipped] = useState(liked);
+  if (!flipped) {
+    return (
+      <button
+        onClick={() => setFlipped(true)}
+        aria-label="קלף הפוך. לחיצה הופכת אותו"
+        className="mx-auto flex min-h-44 w-full max-w-60 items-center justify-center rounded-3xl border-[3px] border-white bg-[linear-gradient(90deg,var(--color-rose)_50%,var(--color-lavender)_50%)] shadow-md"
+      >
+        <span
+          aria-hidden
+          className="flex size-15 items-center justify-center rounded-full bg-white font-display text-3xl font-semibold text-rose-dark"
+        >
+          ?
+        </span>
+      </button>
+    );
+  }
   return (
-    <section className="animate-name-reveal mt-6 flex flex-col gap-1 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-line" aria-label={s.name.nameHe}>
-      <div className="flex items-start justify-between gap-1">
-        <p className="text-xs font-medium text-lavender-dark">{label}</p>
+    <section
+      className={`animate-name-reveal flex flex-col gap-1 rounded-3xl bg-white p-4 shadow-sm ${liked ? "ring-2 ring-rose-dark" : "ring-1 ring-line"}`}
+      aria-label={s.name.nameHe}
+    >
+      <div className="flex items-start justify-end gap-1">
         <button
           onClick={() => setInfoOpen(true)}
           aria-label={`כל הפרטים על ${s.name.nameHe}`}
@@ -270,22 +288,29 @@ function OurPickCard({
       </div>
       <h2 className="font-display text-4xl leading-tight font-semibold">{s.name.niqqud}</h2>
       {s.reason && <p className="text-sm">{s.reason}</p>}
-      <div className="mt-2 flex items-center justify-center gap-6">
-        <button aria-label="לא תודה" onClick={onNo} className="flex min-h-12 min-w-12 items-center justify-center">
-          <span className="flex size-12 items-center justify-center rounded-full border-2 border-ink bg-white text-ink">
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </span>
-        </button>
-        <button aria-label="מעניין!" onClick={onYes} className="flex min-h-12 min-w-12 items-center justify-center">
-          <span className="flex size-12 items-center justify-center rounded-full bg-rose-dark text-white">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden fill="currentColor">
-              <path d={HEART_PATH} />
-            </svg>
-          </span>
-        </button>
-      </div>
+      {liked ? (
+        <p className="mt-2 flex items-center gap-2 text-sm font-medium text-rose-deep" role="status">
+          <VoteMark isMaybe={false} />
+          שמרנו אותו ברשימה
+        </p>
+      ) : (
+        <div className="mt-2 flex items-center justify-center gap-6">
+          <button aria-label="לא תודה" onClick={onNo} className="flex min-h-12 min-w-12 items-center justify-center">
+            <span className="flex size-12 items-center justify-center rounded-full border-2 border-ink bg-white text-ink">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </span>
+          </button>
+          <button aria-label="מעניין!" onClick={onYes} className="flex min-h-12 min-w-12 items-center justify-center">
+            <span className="flex size-12 items-center justify-center rounded-full bg-rose-dark text-white">
+              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden fill="currentColor">
+                <path d={HEART_PATH} />
+              </svg>
+            </span>
+          </button>
+        </div>
+      )}
       {infoOpen && <NameSheet suggestion={s} showSex={showSex} onClose={() => setInfoOpen(false)} />}
     </section>
   );
