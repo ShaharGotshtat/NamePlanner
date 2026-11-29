@@ -51,6 +51,26 @@ async function toSummary(p, votes = MIXED, done = 'עוד סבב של שמות �
 }
 const SCREENS = {
   'home': async () => {},
+  'preferences': async (p) => {
+    await p.getByRole('button', { name: /לא ידוע עדיין/ }).click(T);
+    await p.getByRole('button', { name: 'בואו נתחיל!' }).click(T);
+    await p.getByRole('button', { name: /^המשך$/ }).click(T);
+    await p.getByText('מה חשוב לכם בשם?').waitFor(T);
+  },
+  'preferences-picked': async (p) => {
+    await p.getByRole('button', { name: /לא ידוע עדיין/ }).click(T);
+    await p.locator('input[type=date]').fill('2027-04-20');
+    await p.getByRole('button', { name: 'בואו נתחיל!' }).click(T);
+    await p.getByRole('button', { name: /^המשך$/ }).click(T);
+    const chip = (label) => p.getByRole('button', { name: new RegExp(`^${label}`) });
+    await chip('קל באנגלית').click(T);
+    await chip('משמעות עברית ברורה').click(T);
+    await chip('משמעות עברית ברורה').click(T);
+    await chip('קשור ל').click(T);
+    const liked = p.getByLabel(/שם אהוב|שמות אהובים/).first();
+    for (const name of ['תמר', 'נועה']) { await liked.pressSequentially(name); await liked.press('Enter'); }
+    await p.getByText(/נועה/).first().waitFor(T);
+  },
   'round-board': toBoard,
   'round-flipped': async (p) => {
     await toBoard(p);

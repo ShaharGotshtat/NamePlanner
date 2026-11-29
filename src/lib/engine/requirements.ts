@@ -109,6 +109,12 @@ function checkChip(id: ChipId, entry: NameEntry, ctx: MatchContext): Check | nul
       return fit(entry.tags.style !== "modern", "שם מוכר שעובר בין הדורות", "שם מודרני יחסית");
     case "dueDateLink":
       return dueDateFit(entry, ctx);
+    case "midLength": {
+      const { syllables } = featuresOf(entry);
+      if (syllables < 2) return { fit: "not_met", detail: "שם קצר, הברה אחת" };
+      if (syllables > 3) return { fit: "not_met", detail: `שם ארוך, ${syllables} הברות` };
+      return { fit: "met", detail: `${syllables} הברות` };
+    }
     case "fitsSiblings": {
       const match = closest(profileOf(entry), ctx.siblings);
       if (!match) return null;

@@ -16,6 +16,7 @@ export const CHIPS: ChipDefinition[] = [
   { id: "flowsWithSurname", label: "זורם עם שם המשפחה" },
   { id: "grandparentFriendly", label: "יתקבל יפה אצל סבא וסבתא" },
   { id: "dueDateLink", label: "קשור לחג, לעונה או למזל" },
+  { id: "midLength", label: "לא קצר או ארוך מדיי" },
   { id: "noUnisex", label: "ללא שמות יוניסקס", filter: true },
 ];
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chooseOurPick, pickDiverse, rankCandidates, ROUND_SIZE } from "@/lib/engine/round";
-import { nameSex } from "@/lib/names/catalog";
+import { featuresOf, nameSex } from "@/lib/names/catalog";
 import { findNoPatterns } from "@/lib/engine/no-patterns";
 import { checkText } from "@/lib/engine/requirements";
 import { commonness, COMMONNESS_LABELS, MEDIAN_RANK, VERY_RARE_RANK } from "@/lib/names/commonness";
@@ -43,6 +43,12 @@ describe("rankCandidates", () => {
       expect(c.entry.tags.englishFriendly).toBe(true);
       expect(c.entry.stats.slice(-2).every((s) => s.rank > 20)).toBe(true);
     }
+  });
+
+  it("keeps only names of two or three syllables for a Must length chip", () => {
+    const ranked = rankCandidates(names, request({ chips: { midLength: "must" } }));
+    expect(ranked.length).toBeGreaterThan(0);
+    for (const c of ranked) expect([2, 3]).toContain(featuresOf(c.entry).syllables);
   });
 
   it("explains each requirement with met, partly or not met", () => {
