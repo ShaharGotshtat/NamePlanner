@@ -212,7 +212,7 @@ export function unseenNames(s: AppState): { round: number; names: Suggestion[] }
 
 /** Every name the parent turned down, in this search or an earlier one. */
 export function declinedNames(s: AppState): string[] {
-  const now = shownSuggestions(s).filter((x) => s.ratings[x.name.id]?.verdict === "no").map((x) => x.name.nameHe);
+  const now = summarySuggestions(s).filter((x) => s.ratings[x.name.id]?.verdict === "no").map((x) => x.name.nameHe);
   return [...new Set([...s.declined, ...now])];
 }
 

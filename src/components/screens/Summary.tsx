@@ -244,7 +244,11 @@ function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
           onYes={() => markInteresting(pick.suggestion!)}
           onNo={() => {
             trackEvent({ name: "our_pick", props: { action: "dismissed" } });
-            update({ ourPick: { ...pick, dismissed: true } });
+            // Saved as a No, so the name is not suggested again.
+            update((st) => ({
+              ourPick: { ...pick, dismissed: true },
+              ratings: { ...st.ratings, [pick.suggestion!.name.id]: { nameId: pick.suggestion!.name.id, verdict: "no" } },
+            }));
           }}
         />
       )}
