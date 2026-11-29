@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { trackEvent } from "@/lib/client/analytics";
 import { APP_NAME } from "@/lib/constants";
 import { displayMeaning } from "@/lib/names/catalog";
@@ -30,17 +29,6 @@ const WHATSAPP_PATH =
 
 export function ExportList({ liked, maybe, favorite }: { liked: Suggestion[]; maybe: Suggestion[]; favorite: Suggestion | null }) {
   const message = () => buildMessage(liked, maybe, favorite, location.origin);
-  const [canShare, setCanShare] = useState(false);
-  useEffect(() => setCanShare(typeof navigator.share === "function"), []);
-
-  const share = async () => {
-    try {
-      await navigator.share({ text: message() });
-      trackEvent({ name: "share", props: { channel: "share" } });
-    } catch {
-      // Cancelled or blocked: the other options are right there.
-    }
-  };
 
   return (
     <div className="mt-6 flex flex-col items-center">
@@ -57,11 +45,6 @@ export function ExportList({ liked, maybe, favorite }: { liked: Suggestion[]; ma
           <path d={WHATSAPP_PATH} />
         </svg>
       </a>
-      {canShare && (
-        <button className="mt-1 min-h-11 text-sm text-ink-soft underline" onClick={share}>
-          שיתוף אחר
-        </button>
-      )}
     </div>
   );
 }
