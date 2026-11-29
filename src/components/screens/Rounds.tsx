@@ -97,6 +97,16 @@ export function Rounds() {
     );
   }, [round, lastOfPass, notesPending, votes, state, update]);
 
+  // When the last vote unlocks the next button, scroll down so it shows.
+  const lastVotes = useRef(votes);
+  useEffect(() => {
+    const before = lastVotes.current;
+    lastVotes.current = votes;
+    if (!round || votes !== round.suggestions.length || before !== votes - 1) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduce ? "auto" : "smooth" });
+  }, [round, votes]);
+
   useEffect(() => {
     const current = prefetch.current;
     return () => current.cancel();
