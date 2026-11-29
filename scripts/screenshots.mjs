@@ -90,15 +90,10 @@ const SCREENS = {
   },
   'summary-maybe-only': (p) => toSummary(p, MIXED.map((v) => (v === 'מעניין!' ? 'לא' : v))),
   'summary-no-match': async (p) => {
-    await toSummary(p, MIXED.map(() => 'לא'), 'עוד לא מצאנו');
-    await p.getByRole('button', { name: 'לא תודה' }).waitFor(T);
-    await p.waitForTimeout(600); // the card's reveal animation
+    await toSummary(p, MIXED.map(() => 'לא'));
+    await p.getByRole('button', { name: /^קלף הפוך\./ }).waitFor(T);
   },
-  'summary-our-pick-liked': async (p) => {
-    await SCREENS['summary-no-match'](p);
-    await p.getByRole('button', { name: 'מעניין!' }).click(T);
-    await p.getByText('הבחירה הראשונה').last().waitFor(T);
-  },
+
 };
 const VIEWPORTS = { mobile: [390, 844], desktop: [1280, 800] };
 
