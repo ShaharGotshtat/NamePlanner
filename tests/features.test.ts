@@ -10,6 +10,14 @@ describe("countSyllables", () => {
     ["Maya", 2],
     ["Guy", 1],
     ["Yehonatan", 4],
+    ["Yair", 2],
+    ["Meir", 2],
+    ["Meira", 3],
+    ["Chaim", 2],
+    ["Efraim", 3],
+    ["Eitan", 2],
+    ["Meital", 2],
+    ["Meiron", 2],
   ])("%s has %i syllables", (name, expected) => {
     expect(countSyllables(name)).toBe(expected);
   });

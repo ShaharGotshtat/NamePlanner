@@ -143,6 +143,7 @@ const CHIP_ORDER: ChipId[] = [
   "grandparentFriendly",
   "oneSpelling",
   "dueDateLink",
+  "midLength",
   "fitsSiblings",
   "flowsWithSurname",
 ];

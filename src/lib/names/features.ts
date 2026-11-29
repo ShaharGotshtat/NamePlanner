@@ -17,9 +17,13 @@ export function normalizeHebrew(text: string): string {
     .replace(/[ךםןףץ]/g, (c) => FINAL_FORMS[c]);
 }
 
+/** Spellings where "ai"/"ei" are two syllables, not a diphthong: Ya-ir, Me-ir, Ta-ir, Cha-im, Efra-im. */
+const HIATUS = [/^([^aeiou]h?[ae])(ira?)$/, /(a)(im)$/];
+
 /** Each vowel is a syllable, except closing diphthongs (Avigail, Itai) and a consonant y (Maya, Itay). */
 export function countSyllables(latin: string): number {
-  const nuclei = latin.toLowerCase().match(/[aeo]i(?![aeiou])|[aeiou]|(?<![aeiou])y(?![aeiou])/g);
+  const split = HIATUS.reduce((text, re) => text.replace(re, "$1-$2"), latin.toLowerCase());
+  const nuclei = split.match(/[aeo]i(?![aeiou])|[aeiou]|(?<![aeiou])y(?![aeiou])/g);
   return Math.max(1, nuclei?.length ?? 1);
 }
 

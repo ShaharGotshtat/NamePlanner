@@ -100,7 +100,8 @@ export type ChipId =
   | "fitsSiblings"
   | "flowsWithSurname"
   | "grandparentFriendly"
-  | "dueDateLink";
+  | "dueDateLink"
+  | "midLength";
 
 export type ChipLevel = "want" | "must";
 export type ChipSelection = Partial<Record<ChipId, ChipLevel>>;
