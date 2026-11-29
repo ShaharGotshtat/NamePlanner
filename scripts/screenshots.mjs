@@ -55,6 +55,13 @@ const SCREENS = {
     await flipCards(p, 3);
     await p.getByRole('radio', { name: 'מעניין!' }).first().click(T);
   },
+  'round-options': async (p) => {
+    await toBoard(p);
+    await p.getByRole('button', { name: /אפשרויות/ }).click(T);
+    await p.getByText('מה עכשיו?').waitFor(T);
+    await p.waitForTimeout(350); // the sheet's slide-in animation
+    return { fullPage: false };
+  },
   'why-not': async (p) => {
     await toBoard(p);
     await flipCards(p, 2);

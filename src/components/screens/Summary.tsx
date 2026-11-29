@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "@/lib/client/analytics";
 import { fetchOurPick } from "@/lib/client/api";
 import { displayMeaning } from "@/lib/names/catalog";
-import { roundRequest, shownSuggestions, unseenNames, useApp } from "@/lib/client/state";
+import { roundRequest, shownSuggestions, useApp } from "@/lib/client/state";
 import type { Suggestion } from "@/lib/types";
 import { MascotSays, ThinkingMascotSays } from "../Mascot";
 import { TagInput } from "../TagInput";
@@ -22,7 +22,6 @@ export function Summary() {
   // "Not sure" names are real candidates too: they sit on the same list and can be the first choice.
   const candidates = [...interesting, ...unsure];
   const favorite = candidates.find((s) => s.name.id === state.favoriteId) ?? (interesting.length === 1 ? interesting[0] : null);
-  const unseen = unseenNames(state);
 
   const goAgain = () => {
     trackEvent({ name: "go_again", props: { pass: state.pass } });
@@ -49,9 +48,6 @@ export function Summary() {
             showSex={state.babySex === "unknown"}
             onPick={(id) => update({ favoriteId: id })}
           />
-          <div className="mt-4 space-y-1.5 text-sm">
-            <UnseenNames unseen={unseen} />
-          </div>
           <ExportList liked={interesting} maybe={unsure} favorite={favorite} />
           <Button variant="secondary" className="mt-6 w-full" onClick={goAgain}>
             עוד סבב של שמות חדשים
@@ -59,7 +55,7 @@ export function Summary() {
         </>
       ) : (
         <>
-          <NoMatch unseen={unseen} />
+          <NoMatch />
           <Button variant="secondary" className="mt-8 w-full" onClick={goAgain}>
             עוד סבב של שמות חדשים
           </Button>
@@ -189,22 +185,7 @@ function FavoriteCard({
   );
 }
 
-/** Names of a round left early from "לסיכום". Showing them reopens the round where it stopped. */
-function UnseenNames({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
-  const { update } = useApp();
-  if (!unseen) return null;
-  const count = unseen.names.length === 1 ? "שם אחד" : `${unseen.names.length} שמות`;
-  return (
-    <p>
-      <b className="font-semibold">עוד לא ראיתם:</b> {count} מסבב {unseen.round} ·{" "}
-      <button className="min-h-9 text-lavender-dark underline" onClick={() => update({ step: "rounds" })}>
-        להציג
-      </button>
-    </p>
-  );
-}
-
-function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
+function NoMatch() {
   const { state, update } = useApp();
   const [loading, setLoading] = useState(false);
   const requested = useRef(false);
@@ -228,9 +209,6 @@ function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
   return (
     <>
       <ScreenTitle mood="hopeful">עוד לא מצאנו את השם המושלם, אפשר להמשיך לחפש!</ScreenTitle>
-      <div className="space-y-1.5 text-sm">
-        <UnseenNames unseen={unseen} />
-      </div>
 
       <div className="mt-6">
         <p className="mb-2 font-medium">שמות אהובים, גם אם הם תפוסים</p>

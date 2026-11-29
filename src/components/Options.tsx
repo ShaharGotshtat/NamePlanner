@@ -8,7 +8,10 @@ import { Button } from "./ui";
 
 type View = "menu" | "delete";
 
-/** The header's "options" button. It opens a sheet that holds restarting and deleting all data. */
+/**
+ * The header's "options" button. It opens a sheet that holds restarting and deleting all data, and
+ * going back when the screen has no back link of its own.
+ */
 export function OptionsButton({ className = "", onBack }: { className?: string; onBack?: () => void }) {
   const [view, setView] = useState<View | null>(null);
   const button = useRef<HTMLButtonElement>(null);

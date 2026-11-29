@@ -10,7 +10,6 @@ import { useAnalytics } from "@/lib/client/use-analytics";
 import { FeedbackProvider, useFeedback } from "./Feedback";
 import { Logo } from "./Mascot";
 import { OptionsButton } from "./Options";
-import { BackContext } from "./back";
 import { Copyright } from "./ui";
 import { Family } from "./screens/Family";
 import { Preferences } from "./screens/Preferences";
@@ -97,10 +96,8 @@ function Shell() {
     }
   };
 
-  const variant = typeof location !== "undefined" ? new URLSearchParams(location.search).get("back") ?? "row" : "row";
+  // On the rounds screen the back link sits in the options menu, to leave room for the cards.
   const onRounds = state.step === "rounds";
-  const inMenu = onRounds && variant === "menu";
-  const inRow = onRounds && variant === "row";
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4">
@@ -108,7 +105,7 @@ function Shell() {
       {state.step !== "welcome" ? (
         <header className="flex items-center justify-between py-4">
           <Logo />
-          <OptionsButton onBack={inMenu && canGoBack ? goBack : undefined} />
+          <OptionsButton onBack={onRounds && canGoBack ? goBack : undefined} />
         </header>
       ) : (
         hasSavedData(state) && (
@@ -123,9 +120,7 @@ function Shell() {
         </button>
       )}
       <main className="flex-1 pb-8">
-        <BackContext.Provider value={inRow && canGoBack ? goBack : null}>
-          <Screen />
-        </BackContext.Provider>
+        <Screen />
       </main>
       <footer className="border-t border-line py-4 text-sm text-ink-soft">
         <nav className="flex justify-center gap-4">
