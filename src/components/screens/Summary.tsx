@@ -227,6 +227,8 @@ function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
   // The title invites one more name while our pick is loading or waiting for a vote.
   const offering = !unseen && (loading || (!!pick?.suggestion && !pick.dismissed));
 
+  const pickLiked = !!pick?.suggestion && state.ratings[pick.suggestion.name.id]?.verdict === "interesting";
+
   const markInteresting = (s: Suggestion) => {
     trackEvent({ name: "our_pick", props: { action: "accepted" } });
     update((st) => ({ ratings: { ...st.ratings, [s.name.id]: { nameId: s.name.id, verdict: "interesting" } }, favoriteId: s.name.id }));
@@ -234,13 +236,13 @@ function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
 
   return (
     <>
-      <ScreenTitle mood={offering ? "sad" : "hopeful"}>{offering ? "חבל שאף שם לא התאים, שננסה עוד אחד?" : "עוד לא מצאנו את השם המושלם, אפשר להמשיך לחפש!"}</ScreenTitle>
+      <ScreenTitle mood={pickLiked ? "happy" : offering ? "sad" : "hopeful"}>{offering ? "חבל שאף שם לא התאים, שננסה עוד אחד?" : "עוד לא מצאנו את השם המושלם, אפשר להמשיך לחפש!"}</ScreenTitle>
       {loading && <ThinkingMascotSays className="mt-6">עוד רגע נבחר שם...</ThinkingMascotSays>}
       {!unseen && pick?.suggestion && !pick.dismissed && (
         <OurPickCard
           suggestion={pick.suggestion}
           showSex={state.babySex === "unknown"}
-          liked={state.ratings[pick.suggestion.name.id]?.verdict === "interesting"}
+          liked={pickLiked}
           onYes={() => markInteresting(pick.suggestion!)}
           onNo={() => {
             trackEvent({ name: "our_pick", props: { action: "dismissed" } });
