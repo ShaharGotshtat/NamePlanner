@@ -34,17 +34,17 @@ async function toFirstName(p) {
   await p.getByText(/לחשיפת השם/).click(F);
   await p.locator('h2').first().waitFor();
 }
-// Votes through all three rounds: one liked name and three maybes, the rest No.
-async function toSummary(p) {
+// Votes through all three rounds. Default: one liked name and three maybes, the rest No.
+const MIXED = ['אולי', 'לא', 'אולי', 'מעניין!', 'לא', 'לא', 'לא', 'לא', 'אולי', 'לא', 'לא', 'לא'];
+async function toSummary(p, votes = MIXED, done = 'ייצוא הרשימה') {
   await toFirstName(p);
-  const votes = ['אולי', 'לא', 'אולי', 'מעניין!', 'לא', 'לא', 'לא', 'לא', 'אולי', 'לא', 'לא', 'לא'];
   for (let i = 0; i < votes.length; i++) {
     if (i % 4 === 0 && i > 0) await p.getByText(/לחשיפת השם/).click(F);
     await p.getByRole('radio', { name: votes[i], exact: true }).click(T);
     const next = i % 4 < 3 ? 'לשם הבא' : i < votes.length - 1 ? 'לסבב הבא' : 'לסיכום';
     await p.getByRole('button', { name: next, exact: true }).last().click(T);
   }
-  await p.getByText('ייצוא הרשימה').waitFor(T);
+  await p.getByText(done).first().waitFor(T);
 }
 const SCREENS = {
   'home': async () => {},
@@ -60,12 +60,20 @@ const SCREENS = {
     await p.waitForTimeout(350); // the sheet's slide-in animation
     return { fullPage: false };
   },
-  'summary': toSummary,
+  'summary': (p) => toSummary(p),
   'summary-info': async (p) => {
     await toSummary(p);
-    await p.getByRole('button', { name: /^מידע על/ }).nth(1).click(T);
+    await p.getByRole('button', { name: /^כל הפרטים על/ }).nth(1).click(T);
     await p.getByText('גרף ונתונים').waitFor(T);
+    await p.waitForTimeout(350); // the sheet's slide-in animation
+    return { fullPage: false };
   },
+  'summary-maybe-only': (p) => toSummary(p, MIXED.map((v) => (v === 'מעניין!' ? 'לא' : v))),
+  'summary-no-match': async (p) => {
+    await toSummary(p, MIXED.map(() => 'לא'), 'עוד לא מצאנו');
+  },
+
+
 };
 const VIEWPORTS = { mobile: [390, 844], desktop: [1280, 800] };
 

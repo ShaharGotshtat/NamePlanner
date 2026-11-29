@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { displayMeaning, popularity } from "@/lib/names/catalog";
 import { COMMONNESS_LABELS } from "@/lib/names/commonness";
 import { HIDDEN_BELOW, nameHistory } from "@/lib/names/history";
@@ -40,7 +40,10 @@ const ORIGIN_LABELS: Record<Origin, string> = {
   other: "אחר",
 };
 
-/** Meaning, origin, how common, the graph, and how the name fits the requests. Shared by the round card and the summary. */
+/**
+ * Meaning, origin, how common, the graph, and how the name fits the requests, for the summary's sheet.
+ * The round card keeps its own copy of this panel for now, so this PR does not collide with the board redesign (PR #102).
+ */
 export function NameDetails({ suggestion, className = "" }: { suggestion: Suggestion; className?: string }) {
   const { name, explanation } = suggestion;
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -124,5 +127,74 @@ export function NameDetails({ suggestion, className = "" }: { suggestion: Sugges
         />
       )}
     </>
+  );
+}
+
+const SEX_LABELS = { boy: "לבן", girl: "לבת", unisex: "יוניסקס" };
+
+/** The heart of the round board's "מעניין!" button (PR #102). */
+export const HEART_PATH = "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z";
+
+/** The round board's info icon (PR #102): an outlined circle with an "i". */
+export function InfoIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M12 11v5.5" />
+      <circle cx="12" cy="7.6" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** A bottom sheet with everything about one name, in the style of the round board's details sheet. Read only. */
+export function NameSheet({ suggestion, showSex, onClose }: { suggestion: Suggestion; showSex: boolean; onClose: () => void }) {
+  const { name, sex, reason } = suggestion;
+  const panel = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const showReason = !!reason && reason !== displayMeaning(name);
+
+  useEffect(() => {
+    panel.current?.querySelector<HTMLElement>("button")?.focus();
+  }, []);
+
+  useEffect(() => {
+    // The graph sheet on top handles Escape for itself.
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && document.querySelectorAll('[role="dialog"]').length < 2 && onClose();
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 id={titleId} className="font-display text-5xl leading-tight font-semibold">
+              {name.niqqud}
+            </h2>
+            <p className="text-sm text-ink-soft" dir="ltr">
+              {name.translit.join(" / ")}
+            </p>
+            {!!name.variants?.length && <p className="text-xs text-ink-soft">נכתב גם: {name.variants.join(", ")}</p>}
+          </div>
+          <div className="flex items-center gap-2">
+            {showSex && <span className="rounded-full bg-cream px-3 py-1 text-xs">{SEX_LABELS[sex]}</span>}
+            <button aria-label="סגירה" className="flex size-11 items-center justify-center rounded-full hover:bg-cream" onClick={onClose}>
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
+                <path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        {showReason && <p className="mt-3 text-base">{reason}</p>}
+        <NameDetails suggestion={suggestion} className="mt-3" />
+      </div>
+    </div>
   );
 }
