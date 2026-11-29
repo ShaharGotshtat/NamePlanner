@@ -64,4 +64,18 @@ describe("restore", () => {
     // Searching again after the summary: the earlier list is kept too.
     expect(restore({ ...midFlow, pass: 2, savedAt: old }, NOW)).toMatchObject({ restarted: false, state: { step: "rounds", pass: 2 } });
   });
+
+  it("treats a parent who tapped the logo as still on the screen they left", () => {
+    const home = { ...midFlow, step: "welcome" as const, resumeStep: "rounds" as const };
+    const idle = restore({ ...home, savedAt: NOW - 3 * IDLE_RESTART_MS }, NOW);
+    expect(idle.restarted).toBe(true);
+    expect(idle.state).toMatchObject({ step: "welcome", resumeStep: null, rounds: [] });
+
+    const fresh = restore({ ...home, savedAt: NOW - 60_000 }, NOW);
+    expect(fresh).toMatchObject({ restarted: false, state: { step: "welcome", resumeStep: "rounds" } });
+
+    const fromSummary = restore({ ...home, resumeStep: "summary" as const, savedAt: NOW - 3 * IDLE_RESTART_MS }, NOW);
+    expect(fromSummary.state).toMatchObject({ resumeStep: "summary" });
+    expect(fromSummary.restarted).toBe(false);
+  });
 });

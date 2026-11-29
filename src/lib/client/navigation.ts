@@ -7,7 +7,8 @@ import type { AppState } from "./state";
 export function backPatch(s: AppState): Partial<AppState> | null {
   switch (s.step) {
     case "welcome":
-      return null;
+      // After the logo, back leads to the screen the parent left.
+      return s.resumeStep ? resumePatch(s) : null;
     case "family":
       return { step: "welcome" };
     case "preferences":
@@ -26,4 +27,14 @@ export function backPatch(s: AppState): Partial<AppState> | null {
       };
     }
   }
+}
+
+/** The logo leads to the welcome screen and keeps everything, so the parent can continue from there. */
+export function homePatch(s: AppState): Partial<AppState> | null {
+  return s.step === "welcome" ? null : { step: "welcome", resumeStep: s.step };
+}
+
+/** Back from the welcome screen to where the parent tapped the logo. */
+export function resumePatch(s: AppState): Partial<AppState> {
+  return { step: s.resumeStep ?? "family", resumeStep: null };
 }

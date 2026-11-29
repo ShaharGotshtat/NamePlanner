@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { setScreen, watchPage } from "@/lib/client/journey";
-import { backPatch } from "@/lib/client/navigation";
+import { backPatch, homePatch } from "@/lib/client/navigation";
 import { hasSavedData } from "@/lib/client/options";
 import { AppProvider, useApp, type Step } from "@/lib/client/state";
 import { useAnalytics } from "@/lib/client/use-analytics";
@@ -96,6 +96,12 @@ function Shell() {
     }
   };
 
+  // The logo leads home with everything kept; the welcome screen then offers to continue.
+  const goHome = () => {
+    const patch = homePatch(state);
+    if (patch) update(patch);
+  };
+
   // On the rounds screen the back link sits in the options menu, to leave room for the cards.
   const onRounds = state.step === "rounds";
 
@@ -104,7 +110,9 @@ function Shell() {
       {/* The welcome screen shows the name as its own title, so it has no header. */}
       {state.step !== "welcome" ? (
         <header className="flex items-center justify-between py-4">
-          <Logo />
+          <button aria-label="למסך הבית" className="-m-1 min-h-11 rounded-xl p-1 hover:bg-white" onClick={goHome}>
+            <Logo />
+          </button>
           <OptionsButton onBack={onRounds && canGoBack ? goBack : undefined} />
         </header>
       ) : (
@@ -114,7 +122,8 @@ function Shell() {
           </div>
         )
       )}
-      {canGoBack && !onRounds && (
+      {/* On the welcome screen, the way back after the logo is the continue button. */}
+      {canGoBack && !onRounds && state.step !== "welcome" && (
         <button className="-ms-2 mb-2 flex min-h-11 items-center gap-1 self-start rounded-xl px-2 text-sm font-medium text-ink-soft hover:bg-white" onClick={goBack}>
           <span aria-hidden>→</span> חזרה
         </button>
