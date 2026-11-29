@@ -17,7 +17,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ### Taking the screenshots fast
 
-1. `./scripts/screenshots-setup.sh` runs the before version (default `origin/HEAD`; set `BASE_REF` to change it) on port 3001 in a worktree at `../np-base`, and your working tree on port 3000. It takes about 4 seconds.
-2. `node scripts/screenshots.mjs` (or `npm run screenshots`) saves mobile and desktop, before and after, of every screen in its `SCREENS` list into `./screenshots/`, in about 5 seconds. Use `--screens name-card,graph` to pick screens, `--out DIR` to change the folder, and `--before none` for one version only.
-3. If the change affects a screen that isn't in `SCREENS`, add it there in the same PR. Wait for elements, never use fixed sleeps.
-4. Stop the servers with `kill $(cat /tmp/np-screens.pids)`.
+1. `./scripts/screenshots-setup.sh` runs the before version (default `origin/HEAD`; set `BASE_REF` to change it) on port 3001 in a worktree at `../np-base`, and your working tree on port 3000. It takes about 4 seconds and returns once both servers answer; their output goes to `/tmp/np-before.log` and `/tmp/np-after.log`.
+2. Take the before shots right away, in the background, while you write the change: `node scripts/screenshots.mjs --after none --out screenshots &`. Port 3001 serves the base, so your edits don't leak into them.
+3. When the change is done, take the after shots: `node scripts/screenshots.mjs --before none --out screenshots`. Both runs save mobile and desktop of every screen in its `SCREENS` list in about 5 seconds; use `--screens name-card,graph` to pick screens. A screen that only exists after the change fails in the before run; take its before shot by hand or skip it.
+4. If the change affects a screen that isn't in `SCREENS`, add it there in the same PR. Wait for elements, never use fixed sleeps.
+5. Stop the servers with `kill $(cat /tmp/np-screens.pids)`.

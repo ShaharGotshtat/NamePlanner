@@ -96,13 +96,16 @@ function Shell() {
     }
   };
 
+  // On the rounds screen the back link sits in the options menu, to leave room for the cards.
+  const onRounds = state.step === "rounds";
+
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4">
       {/* The welcome screen shows the name as its own title, so it has no header. */}
       {state.step !== "welcome" ? (
         <header className="flex items-center justify-between py-4">
           <Logo />
-          <OptionsButton />
+          <OptionsButton onBack={onRounds && canGoBack ? goBack : undefined} />
         </header>
       ) : (
         hasSavedData(state) && (
@@ -111,7 +114,7 @@ function Shell() {
           </div>
         )
       )}
-      {canGoBack && (
+      {canGoBack && !onRounds && (
         <button className="-ms-2 mb-2 flex min-h-11 items-center gap-1 self-start rounded-xl px-2 text-sm font-medium text-ink-soft hover:bg-white" onClick={goBack}>
           <span aria-hidden>→</span> חזרה
         </button>

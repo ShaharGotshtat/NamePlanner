@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "@/lib/client/analytics";
 import { fetchOurPick } from "@/lib/client/api";
 import { displayMeaning } from "@/lib/names/catalog";
-import { roundRequest, summarySuggestions, unseenNames, useApp } from "@/lib/client/state";
+import { roundRequest, summarySuggestions, useApp } from "@/lib/client/state";
 import type { Suggestion } from "@/lib/types";
 import { MascotSays, ThinkingMascotSays } from "../Mascot";
 import { Button, ScreenTitle } from "../ui";
@@ -23,7 +23,6 @@ export function Summary() {
   // "Not sure" names are real candidates too: they sit on the same list and can be the first choice.
   const candidates = [...interesting, ...unsure];
   const favorite = candidates.find((s) => s.name.id === state.favoriteId) ?? (interesting.length === 1 ? interesting[0] : null);
-  const unseen = unseenNames(state);
 
   const goAgain = () => {
     trackEvent({ name: "go_again", props: { pass: state.pass } });
@@ -50,9 +49,6 @@ export function Summary() {
             showSex={state.babySex === "unknown"}
             onPick={(id) => update({ favoriteId: id })}
           />
-          <div className="mt-4 space-y-1.5 text-sm">
-            <UnseenNames unseen={unseen} />
-          </div>
           <ExportList liked={interesting} maybe={unsure} favorite={favorite} />
           <Button variant="secondary" className="mt-6 w-full" onClick={goAgain}>
             עוד סבב של שמות חדשים
@@ -60,7 +56,7 @@ export function Summary() {
         </>
       ) : (
         <>
-          <NoMatch unseen={unseen} />
+          <NoMatch />
           <Button variant="secondary" className="mt-8 w-full" onClick={goAgain}>
             עוד סבב של שמות חדשים
           </Button>
@@ -192,22 +188,7 @@ function FavoriteCard({
   );
 }
 
-/** Names of a round left early from "לסיכום". Showing them reopens the round where it stopped. */
-function UnseenNames({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
-  const { update } = useApp();
-  if (!unseen) return null;
-  const count = unseen.names.length === 1 ? "שם אחד" : `${unseen.names.length} שמות`;
-  return (
-    <p>
-      <b className="font-semibold">עוד לא ראיתם:</b> {count} מסבב {unseen.round} ·{" "}
-      <button className="min-h-9 text-lavender-dark underline" onClick={() => update({ step: "rounds" })}>
-        להציג
-      </button>
-    </p>
-  );
-}
-
-function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
+function NoMatch() {
   const { state, update } = useApp();
   const [loading, setLoading] = useState(false);
   const requested = useRef(false);
@@ -215,17 +196,17 @@ function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
 
   // Our pick is one more name for a search where every name shown got a No.
   useEffect(() => {
-    if (unseen || pick || requested.current) return;
+    if (pick || requested.current) return;
     requested.current = true;
     setLoading(true);
     fetchOurPick(roundRequest(state), state.token)
       .then(({ suggestion, token }) => update({ token, ourPick: { pass: state.pass, suggestion, dismissed: false } }))
       .catch(() => update({ ourPick: { pass: state.pass, suggestion: null, dismissed: false } }))
       .finally(() => setLoading(false));
-  }, [unseen, pick, state, update]);
+  }, [pick, state, update]);
 
   // The title invites one more name while our pick is loading or waiting for a vote.
-  const offering = !unseen && (loading || (!!pick?.suggestion && !pick.dismissed));
+  const offering = loading || (!!pick?.suggestion && !pick.dismissed);
 
   const pickLiked = !!pick?.suggestion && state.ratings[pick.suggestion.name.id]?.verdict === "interesting";
 
@@ -238,7 +219,7 @@ function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
     <>
       <ScreenTitle mood={pickLiked ? "happy" : offering ? "sad" : "hopeful"}>{offering ? "חבל שאף שם לא התאים, שננסה עוד אחד?" : "עוד לא מצאנו את השם המושלם, אפשר להמשיך לחפש!"}</ScreenTitle>
       {loading && <ThinkingMascotSays className="mt-6">עוד רגע נבחר שם...</ThinkingMascotSays>}
-      {!unseen && pick?.suggestion && !pick.dismissed && (
+      {pick?.suggestion && !pick.dismissed && (
         <OurPickCard
           suggestion={pick.suggestion}
           showSex={state.babySex === "unknown"}
@@ -254,10 +235,6 @@ function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
           }}
         />
       )}
-      <div className="space-y-1.5 text-sm">
-        <UnseenNames unseen={unseen} />
-      </div>
-
     </>
   );
 }
