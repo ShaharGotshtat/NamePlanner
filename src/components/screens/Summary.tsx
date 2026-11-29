@@ -234,7 +234,7 @@ function NoMatch({ unseen }: { unseen: ReturnType<typeof unseenNames> }) {
 
   return (
     <>
-      <ScreenTitle mood="hopeful">{offering ? "חבל שאף שם לא התאים, שננסה עוד אחד?" : "עוד לא מצאנו את השם המושלם, אפשר להמשיך לחפש!"}</ScreenTitle>
+      <ScreenTitle mood={offering ? "sad" : "hopeful"}>{offering ? "חבל שאף שם לא התאים, שננסה עוד אחד?" : "עוד לא מצאנו את השם המושלם, אפשר להמשיך לחפש!"}</ScreenTitle>
       {loading && <ThinkingMascotSays className="mt-6">עוד רגע נבחר שם...</ThinkingMascotSays>}
       {!unseen && pick?.suggestion && !pick.dismissed && (
         <OurPickCard
