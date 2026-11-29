@@ -15,11 +15,11 @@ export function buildMessage(liked: Suggestion[], maybe: Suggestion[], favorite:
   const bullets = (list: Suggestion[]) => list.filter((s) => s !== favorite).map((s) => `• ${s.name.nameHe}`);
   const likedLines = bullets(liked);
   const maybeLines = bullets(maybe);
-  const sections: string[][] = [];
-  if (favorite) sections.push([`${title("⭐", "הבחירה הראשונה שלי:")} ${favorite.name.nameHe}`]);
+  const sections: string[][] = [[`חיפשתי שמות לבייבי ב-${APP_NAME_EN}!`]];
+  if (favorite) sections.push([`${title("⭐", "הבחירה הראשונה שלי:")} ${favorite.name.nameHe} 🥰`]);
   if (likedLines.length) sections.push([title("❤️", favorite ? "עוד שמות שאהבתי:" : "השמות שאהבתי:"), ...likedLines]);
   if (maybeLines.length) sections.push([title("🤔", liked.length ? "ואולי גם:" : "שמות שעדיין בסימן שאלה:"), ...maybeLines]);
-  sections.push([`מה דעתך? מצאתי אותם ב-${APP_NAME_EN} 👶`, origin]);
+  sections.push(["מה דעתך?", origin]);
   return sections.map((lines) => lines.join("\n")).join("\n\n");
 }
 
