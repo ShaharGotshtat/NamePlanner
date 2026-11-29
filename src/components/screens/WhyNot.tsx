@@ -34,7 +34,7 @@ export function WhyNot({ nameHe, allowNotes, onTaken, onReason, onClose }: Props
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-medium">
-            למה לא {nameHe}? <span className="text-sm font-normal text-ink-soft">(לא חובה)</span>
+            למה לא {nameHe}? <span className="block text-sm font-normal text-ink-soft">(לא חובה, אבל נלמד מזה לסבב הבא!)</span>
           </h2>
           <button aria-label="סגירה" className="-me-2 flex size-11 items-center justify-center rounded-full hover:bg-cream" onClick={onClose}>
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
