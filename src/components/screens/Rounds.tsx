@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { errorIdOf, fetchRound, withErrorId } from "@/lib/client/api";
 import { Prefetch } from "@/lib/client/prefetch";
 import { inputKey, runCheck } from "@/lib/client/preferences";
@@ -8,6 +8,7 @@ import { roundRequest, unseenNames, useApp, type AppState } from "@/lib/client/s
 import { ROUNDS_PER_PASS } from "@/lib/constants";
 import type { NameNote, Verdict } from "@/lib/types";
 import { Mascot, MascotSays, ThinkingMascot, type MascotMood } from "../Mascot";
+import { BackContext } from "../back";
 import { Button, inputClass } from "../ui";
 import { FinishCheck } from "./FinishCheck";
 import { NameDetailsSheet } from "./NameDetailsSheet";
@@ -38,6 +39,7 @@ type RoundResult = Awaited<ReturnType<typeof fetchRound>>;
 
 export function Rounds() {
   const { state, update } = useApp();
+  const goBack = useContext(BackContext);
   const [loading, setLoading] = useState(false);
   // Set when a round fails to load; holds the server's error ID when there is one.
   const [error, setError] = useState<{ errorId: string | null } | null>(null);
@@ -266,13 +268,19 @@ export function Rounds() {
             סבב {roundNumber} מתוך {ROUNDS_PER_PASS}
           </h1>
         </div>
-        {anyInteresting && (
-          <Button variant="secondary" className="animate-name-reveal text-sm" onClick={toSummary}>
-            לסיכום
-          </Button>
-        )}
+        <div className="flex items-center gap-1">
+          {anyInteresting && (
+            <Button variant="secondary" className="animate-name-reveal text-sm" onClick={toSummary}>
+              לסיכום
+            </Button>
+          )}
+          {goBack && (
+            <button className="-me-2 flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-ink-soft hover:bg-white" onClick={goBack}>
+              <span aria-hidden>→</span> חזרה
+            </button>
+          )}
+        </div>
       </div>
-      <p className="mb-4 text-xs text-ink-soft">ההצעות נוצרות בבינה מלאכותית. כדאי לבדוק כל שם לפני הרישום.</p>
       {roundNumber === 1 && state.profile?.summary && (
         <p className="mb-4 rounded-xl bg-lavender-soft px-3 py-2 text-xs">{state.profile.summary}</p>
       )}

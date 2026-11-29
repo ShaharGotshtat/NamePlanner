@@ -10,6 +10,7 @@ import { useAnalytics } from "@/lib/client/use-analytics";
 import { FeedbackProvider, useFeedback } from "./Feedback";
 import { Logo } from "./Mascot";
 import { OptionsButton } from "./Options";
+import { BackContext } from "./back";
 import { Copyright } from "./ui";
 import { Family } from "./screens/Family";
 import { Preferences } from "./screens/Preferences";
@@ -96,13 +97,18 @@ function Shell() {
     }
   };
 
+  const variant = typeof location !== "undefined" ? new URLSearchParams(location.search).get("back") ?? "row" : "row";
+  const onRounds = state.step === "rounds";
+  const inMenu = onRounds && variant === "menu";
+  const inRow = onRounds && variant === "row";
+
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4">
       {/* The welcome screen shows the name as its own title, so it has no header. */}
       {state.step !== "welcome" ? (
         <header className="flex items-center justify-between py-4">
           <Logo />
-          <OptionsButton />
+          <OptionsButton onBack={inMenu && canGoBack ? goBack : undefined} />
         </header>
       ) : (
         hasSavedData(state) && (
@@ -111,13 +117,15 @@ function Shell() {
           </div>
         )
       )}
-      {canGoBack && (
+      {canGoBack && !onRounds && (
         <button className="-ms-2 mb-2 flex min-h-11 items-center gap-1 self-start rounded-xl px-2 text-sm font-medium text-ink-soft hover:bg-white" onClick={goBack}>
           <span aria-hidden>→</span> חזרה
         </button>
       )}
       <main className="flex-1 pb-8">
-        <Screen />
+        <BackContext.Provider value={inRow && canGoBack ? goBack : null}>
+          <Screen />
+        </BackContext.Provider>
       </main>
       <footer className="border-t border-line py-4 text-sm text-ink-soft">
         <nav className="flex justify-center gap-4">
