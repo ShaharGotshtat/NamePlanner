@@ -10,6 +10,7 @@ import { ThinkingMascotSays } from "../Mascot";
 import { TagInput } from "../TagInput";
 import { Button, Card, ScreenTitle } from "../ui";
 import { ExportList } from "./ExportList";
+import { NameDetails } from "./NameDetails";
 
 export function Summary() {
   const { state, update } = useApp();
@@ -85,27 +86,9 @@ function FavoritePicker({
   surname: string;
   onPick: (id: number) => void;
 }) {
-  const option = (s: Suggestion, isMaybe: boolean) => {
-    const on = s === favorite;
-    return (
-      <label
-        key={s.name.id}
-        className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 bg-white px-4 py-2.5 ${on ? "border-rose-dark" : "border-line hover:border-rose"}`}
-      >
-        <input type="radio" name="favorite" checked={on} onChange={() => onPick(s.name.id)} className="size-5 shrink-0 accent-rose-dark" />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="font-display text-2xl leading-tight font-semibold">{s.name.niqqud}</span>
-          {displayMeaning(s.name) && <span className="text-sm text-ink-soft">{displayMeaning(s.name)}</span>}
-          {on && surname && <span className="text-sm font-medium text-rose-deep">{`${s.name.niqqud} ${surname}`}</span>}
-        </span>
-        {on ? (
-          <span className="shrink-0 rounded-full bg-rose-dark px-2.5 py-1 text-xs font-medium text-white">הבחירה הראשונה</span>
-        ) : (
-          isMaybe && <span className="shrink-0 rounded-full bg-lavender-dark/10 px-2.5 py-1 text-xs font-medium text-lavender-dark">אולי</span>
-        )}
-      </label>
-    );
-  };
+  const option = (s: Suggestion, isMaybe: boolean) => (
+    <FavoriteOption key={s.name.id} suggestion={s} isMaybe={isMaybe} on={s === favorite} surname={surname} onPick={() => onPick(s.name.id)} />
+  );
   return (
     <fieldset className="space-y-2">
       <legend className="sr-only">הבחירה הראשונה</legend>
@@ -113,6 +96,62 @@ function FavoritePicker({
       {maybe.length > 0 && liked.length > 0 && <p className="pt-3 text-sm font-medium text-lavender-dark">עוד שמות לשקול</p>}
       {maybe.map((s) => option(s, true))}
     </fieldset>
+  );
+}
+
+/** One name on the summary list. The "i" button opens the same details as the round card, without changing the choice. */
+function FavoriteOption({
+  suggestion: s,
+  isMaybe,
+  on,
+  surname,
+  onPick,
+}: {
+  suggestion: Suggestion;
+  isMaybe: boolean;
+  on: boolean;
+  surname: string;
+  onPick: () => void;
+}) {
+  const [infoOpen, setInfoOpen] = useState(false);
+  return (
+    <div className={`rounded-2xl border-2 bg-white ${on ? "border-rose-dark" : "border-line hover:border-rose"}`}>
+      <div className="flex items-center gap-1 pe-2">
+        <label className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 ps-4">
+          <input type="radio" name="favorite" checked={on} onChange={onPick} className="size-5 shrink-0 accent-rose-dark" />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="font-display text-2xl leading-tight font-semibold">{s.name.niqqud}</span>
+            {displayMeaning(s.name) && <span className="text-sm text-ink-soft">{displayMeaning(s.name)}</span>}
+            {on && surname && <span className="text-sm font-medium text-rose-deep">{`${s.name.niqqud} ${surname}`}</span>}
+          </span>
+          {on ? (
+            <span className="shrink-0 rounded-full bg-rose-dark px-2.5 py-1 text-xs font-medium text-white">הבחירה הראשונה</span>
+          ) : (
+            isMaybe && <span className="shrink-0 rounded-full bg-lavender-dark/10 px-2.5 py-1 text-xs font-medium text-lavender-dark">אולי</span>
+          )}
+        </label>
+        <button
+          type="button"
+          aria-expanded={infoOpen}
+          aria-label={`מידע על ${s.name.nameHe}`}
+          onClick={() => setInfoOpen(!infoOpen)}
+          className="flex size-11 shrink-0 items-center justify-center"
+        >
+          <span
+            aria-hidden
+            className={`flex size-7 items-center justify-center rounded-full border-2 font-serif text-sm font-bold italic ${infoOpen ? "border-lavender-dark bg-lavender-dark text-white" : "border-lavender-dark text-lavender-dark"}`}
+          >
+            i
+          </span>
+        </button>
+      </div>
+      {infoOpen && (
+        <div className="px-3 pb-3">
+          {s.reason && s.reason !== displayMeaning(s.name) && <p className="mb-2 px-1 text-sm">{s.reason}</p>}
+          <NameDetails suggestion={s} />
+        </div>
+      )}
+    </div>
   );
 }
 
