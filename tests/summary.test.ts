@@ -16,7 +16,7 @@ describe("summary title", () => {
 });
 
 describe("export message", () => {
-  const [tamar, noa, shira] = ["תמר", "נועה", "שירה"].map(suggestion);
+  const [tamar, noa, shira, yael, maya] = ["תמר", "נועה", "שירה", "יעל", "מאיה"].map(suggestion);
 
   it("lists liked names, then Not sure names", () => {
     const text = buildMessage([tamar], [noa, shira], null, "https://x");
@@ -36,8 +36,15 @@ describe("export message", () => {
     expect(text).toContain("\n\n🤔 *שמות שעדיין בסימן שאלה:*\n");
   });
 
-  it("keeps names without meanings, a blank line between sections, and the link on its own last line", () => {
+  it("puts a single name on its title line", () => {
     const text = buildMessage([tamar, shira], [noa], tamar, "https://x");
+    expect(text).toContain("\n❤️ *אהבתי גם את:* שירה\n");
+    expect(text).toContain("\n🤔 *ואולי גם:* נועה\n");
+    expect(buildMessage([], [noa], null, "https://x")).toContain("\n🤔 *השם שעדיין בסימן שאלה:* נועה\n");
+  });
+
+  it("keeps names without meanings, a blank line between sections, and the link on its own last line", () => {
+    const text = buildMessage([tamar, shira, noa], [yael, maya], tamar, "https://x");
     expect(text).toBe(
       [
         "חיפשתי שמות לבייבי ב-ShemMatch!",
@@ -46,9 +53,11 @@ describe("export message", () => {
         "",
         "❤️ *עוד שמות שאהבתי:*",
         "• שירה",
+        "• נועה",
         "",
         "🤔 *ואולי גם:*",
-        "• נועה",
+        "• יעל",
+        "• מאיה",
         "",
         "מה דעתך?",
         "https://x",

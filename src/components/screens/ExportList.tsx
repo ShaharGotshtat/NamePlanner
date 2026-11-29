@@ -12,13 +12,20 @@ const title = (emoji: string, text: string) => `${emoji} *${text}*`;
  * Names only, without meanings. The app link sits on its own line so WhatsApp shows the app's preview card.
  */
 export function buildMessage(liked: Suggestion[], maybe: Suggestion[], favorite: Suggestion | null, origin: string): string {
-  const bullets = (list: Suggestion[]) => list.filter((s) => s !== favorite).map((s) => `• ${s.name.nameHe}`);
-  const likedLines = bullets(liked);
-  const maybeLines = bullets(maybe);
+  const names = (list: Suggestion[]) => list.filter((s) => s !== favorite).map((s) => s.name.nameHe);
+  /** One name goes on the title line; several go in a bulleted list under it. */
+  const section = (heading: string, list: string[]) =>
+    list.length === 1 ? [`${heading} ${list[0]}`] : [heading, ...list.map((n) => `• ${n}`)];
+  const likedNames = names(liked);
+  const maybeNames = names(maybe);
+  const likedTitle = favorite
+    ? likedNames.length === 1 ? "אהבתי גם את:" : "עוד שמות שאהבתי:"
+    : likedNames.length === 1 ? "השם שאהבתי:" : "השמות שאהבתי:";
+  const maybeTitle = liked.length ? "ואולי גם:" : maybeNames.length === 1 ? "השם שעדיין בסימן שאלה:" : "שמות שעדיין בסימן שאלה:";
   const sections: string[][] = [[`חיפשתי שמות לבייבי ב-${APP_NAME_EN}!`]];
   if (favorite) sections.push([`${title("⭐", "הבחירה הראשונה שלי:")} ${favorite.name.nameHe} 🥰`]);
-  if (likedLines.length) sections.push([title("❤️", favorite ? "עוד שמות שאהבתי:" : "השמות שאהבתי:"), ...likedLines]);
-  if (maybeLines.length) sections.push([title("🤔", liked.length ? "ואולי גם:" : "שמות שעדיין בסימן שאלה:"), ...maybeLines]);
+  if (likedNames.length) sections.push(section(title("❤️", likedTitle), likedNames));
+  if (maybeNames.length) sections.push(section(title("🤔", maybeTitle), maybeNames));
   sections.push(["מה דעתך?", origin]);
   return sections.map((lines) => lines.join("\n")).join("\n\n");
 }
