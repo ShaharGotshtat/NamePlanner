@@ -23,8 +23,10 @@ export interface RoundState {
   pass: number;
   suggestions: Suggestion[];
   completed: boolean;
-  /** How many names of this round were shown, counted from the first. */
+  /** How many names of this round were shown, counted from the first. Kept for rounds saved before the board. */
   seen?: number;
+  /** The names of this round whose cards were turned face up, in any order. */
+  flipped?: number[];
   /** A line from the server about this round, such as few names fitting the due date. */
   notice?: string | null;
 }
@@ -193,7 +195,10 @@ export function unseenNames(s: AppState): { round: number; names: Suggestion[] }
   const rounds = s.rounds.filter((r) => r.pass === s.pass);
   const open = rounds.at(-1);
   if (!open || open.completed) return null;
-  const names = open.suggestions.slice(open.seen ?? 0).filter((x) => !s.ratings[x.name.id]?.verdict);
+  const shown = open.flipped
+    ? open.suggestions.filter((x) => !open.flipped!.includes(x.name.id))
+    : open.suggestions.slice(open.seen ?? 0);
+  const names = shown.filter((x) => !s.ratings[x.name.id]?.verdict);
   return names.length ? { round: rounds.length, names } : null;
 }
 

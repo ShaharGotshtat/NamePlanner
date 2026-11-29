@@ -32,4 +32,11 @@ describe("unseenNames", () => {
     expect(unseenNames({ ...s, rounds: s.rounds.map((r) => ({ ...r, completed: true })) })).toBeNull();
     expect(unseenNames(leftEarly(4))).toBeNull();
   });
+
+  it("lists the cards still face down when the round is a board", () => {
+    const s = leftEarly(0);
+    const flipped = [byName("תמר").id, byName("יעל").id];
+    const rounds = s.rounds.map((r, i) => (i === 1 ? { ...r, flipped } : r));
+    expect(unseenNames({ ...s, rounds })?.names.map((x) => x.name.nameHe)).toEqual(["נועה", "הדס"]);
+  });
 });

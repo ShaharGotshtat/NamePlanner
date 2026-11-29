@@ -100,11 +100,11 @@ describe("preferred wishes only add to the score", () => {
 });
 
 describe("round size", () => {
-  it("is 4 when the Musts leave at least 12 names", () => {
-    expect(roundSizeFor(pool, request({ babySex: "unknown" }))).toBe(4);
+  it("is 6 when the Musts leave at least 18 names", () => {
+    expect(roundSizeFor(pool, request({ babySex: "unknown" }))).toBe(6);
   });
 
-  it("spreads fewer than 12 names over the 3 rounds", () => {
+  it("spreads fewer than 18 names over the 3 rounds", () => {
     const req = request({ babySex: "unknown", profile: letters("starting", ["ס"]) });
     const count = rankCandidates(pool, req).length;
     expect(count).toBeLessThan(12);

@@ -238,7 +238,7 @@ function sexInstruction(babySex: BabySex, noUnisex: boolean): string {
   if (babySex === "girl") return "The baby is a girl.";
   return noUnisex
     ? "The baby's sex is not known yet: pick at least one boy name and one girl name. The parent asked for no unisex names."
-    : "The baby's sex is not known yet: pick at least one boy name, one girl name and one unisex name; the fourth name may be of any sex.";
+    : "The baby's sex is not known yet: pick at least one boy name, one girl name and one unisex name; the other names may be of any sex.";
 }
 
 /** Lets the model choose among the ranked candidates. Ids outside the list are dropped. */

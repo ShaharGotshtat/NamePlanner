@@ -7,10 +7,12 @@ import { inputKey, runCheck } from "@/lib/client/preferences";
 import { roundRequest, unseenNames, useApp, type AppState } from "@/lib/client/state";
 import { ROUNDS_PER_PASS } from "@/lib/constants";
 import type { NameNote, Verdict } from "@/lib/types";
-import { Mascot, ThinkingMascot, type MascotMood } from "../Mascot";
+import { Mascot, MascotSays, ThinkingMascot, type MascotMood } from "../Mascot";
 import { Button, inputClass } from "../ui";
 import { FinishCheck } from "./FinishCheck";
 import { NameCard } from "./NameCard";
+import { RoundCard } from "./RoundCard";
+import { WhyNot } from "./WhyNot";
 
 /** The header mascot mirrors the latest vote in this round. */
 const HEADER_MOOD: Record<Verdict | "start", MascotMood> = {
@@ -45,19 +47,12 @@ export function Rounds() {
   const prefetch = useRef(new Prefetch<RoundResult>());
   // Set while the notes from the last round are being checked, so no round is fetched with the old preferences.
   const [notesPending, setNotesPending] = useState(false);
-  // One name is shown at a time. The first name of a round starts sealed; the rest open with the
-  // "next name" button. After a reload, resume at the first unrated name.
-  const [index, setIndex] = useState(() => {
-    const r = currentRound(state);
-    if (!r) return 0;
-    const firstUnrated = r.suggestions.findIndex((x) => !state.ratings[x.name.id]?.verdict);
-    return firstUnrated < 0 ? r.suggestions.length - 1 : firstUnrated;
-  });
-  const [opened, setOpened] = useState(() => {
-    const r = currentRound(state);
-    return !!r && r.suggestions.some((x) => state.ratings[x.name.id]?.verdict);
-  });
-  const cardRef = useRef<HTMLDivElement | null>(null);
+  // The name whose details sheet is open, and the name just turned down, whose "why not?" bar shows.
+  const [detailsId, setDetailsId] = useState<number | null>(null);
+  const [whyNotId, setWhyNotId] = useState<number | null>(null);
+  const [tipSeen, setTipSeen] = useState(false);
+  // Notes that came from the "why not?" bar. They belong to the No, so a new vote clears them.
+  const whyNotNotes = useRef(new Set<number>());
   const [finishCheck, setFinishCheck] = useState(false);
 
   const round = currentRound(state);
@@ -110,17 +105,20 @@ export function Rounds() {
     return () => current.cancel();
   }, []);
 
-  // Counts the names the parent has seen, so the summary can list the rest of a round left early.
-  const seenNow = round && opened ? index + 1 : 0;
-  useEffect(() => {
-    if (!round || seenNow <= (round.seen ?? 0)) return;
-    update((s) => ({ rounds: s.rounds.map((r) => (r === round ? { ...r, seen: seenNow } : r)) }));
-  }, [round, seenNow, update]);
+  const flip = (nameId: number) => {
+    setWhyNotId(null);
+    update((s) => ({
+      rounds: s.rounds.map((r) => (r === round && !r.flipped?.includes(nameId) ? { ...r, flipped: [...(r.flipped ?? []), nameId] } : r)),
+    }));
+  };
 
   const rate = (nameId: number, verdict: Verdict) => {
     setLastVerdict(verdict);
+    setWhyNotId(verdict === "no" ? nameId : null);
+    const clearNote = verdict !== "no" && whyNotNotes.current.delete(nameId);
     update((s) => {
-      const ratings = { ...s.ratings, [nameId]: { ...s.ratings[nameId], nameId, verdict } };
+      const rating = { ...s.ratings[nameId], nameId, verdict, ...(clearNote ? { note: undefined } : {}) };
+      const ratings = { ...s.ratings, [nameId]: rating };
       if (verdict !== "taken") return { ratings };
       const name = s.rounds.flatMap((r) => r.suggestions).find((x) => x.name.id === nameId)!.name.nameHe;
       return { ratings, family: [...s.family, { name, relation: "other" }] };
@@ -137,8 +135,16 @@ export function Rounds() {
     });
   };
 
-  const setNote = (nameId: number, note: string) =>
+  const setNote = (nameId: number, note: string) => {
+    whyNotNotes.current.delete(nameId);
     update((s) => ({ ratings: { ...s.ratings, [nameId]: { ...s.ratings[nameId], nameId, note } } }));
+  };
+
+  const setWhyNot = (nameId: number, note: string) => {
+    setNote(nameId, note);
+    whyNotNotes.current.add(nameId);
+    setWhyNotId(null);
+  };
 
   const next = async () => {
     if (!round) return;
@@ -178,8 +184,8 @@ export function Rounds() {
 
     setRoundNote("");
     setLastVerdict(null);
-    setIndex(0);
-    setOpened(false);
+    setWhyNotId(null);
+    whyNotNotes.current.clear();
     requested.current = false;
     update(patch);
   };
@@ -236,24 +242,16 @@ export function Rounds() {
 
   const anyInteresting = Object.values(state.ratings).some((r) => r.verdict === "interesting");
   const allRated = round.suggestions.every((x) => state.ratings[x.name.id]?.verdict);
-  const total = round.suggestions.length;
-  const current = round.suggestions[Math.min(index, total - 1)];
-  const currentRated = !!state.ratings[current.name.id]?.verdict;
-  const isLast = index >= total - 1;
-
-  const goTo = (i: number) => {
-    setIndex(i);
-    requestAnimationFrame(() => {
-      scrollTo({ top: 0 });
-      cardRef.current?.focus({ preventScroll: true });
-    });
-  };
+  const flipped = new Set(round.flipped ?? []);
+  const details = round.suggestions.find((x) => x.name.id === detailsId);
+  const whyNot = round.suggestions.find((x) => x.name.id === whyNotId && state.ratings[x.name.id]?.verdict === "no");
+  const showTip = roundNumber === 1 && !tipSeen && flipped.size > 0;
 
   const unseenCount = unseenNames(state)?.names.length ?? 0;
   const toSummary = () => (unseenCount ? setFinishCheck(true) : update({ step: "summary" }));
 
   return (
-    <div>
+    <div className={whyNot ? "pb-40" : ""}>
       {finishCheck && (
         <FinishCheck
           count={unseenCount}
@@ -283,46 +281,34 @@ export function Rounds() {
       )}
       {roundNumber === 1 && round.notice && <p className="mb-4 rounded-xl bg-lavender-soft px-3 py-2 text-xs">{round.notice}</p>}
 
-      <div className="mb-3 flex items-center justify-center gap-2" aria-label={`שם ${index + 1} מתוך ${total}`}>
-        {round.suggestions.map((s, i) => (
-          <span
-            key={s.name.id}
-            aria-hidden
-            className={`h-2 rounded-full transition-all ${i === index ? "w-6 bg-rose-dark" : state.ratings[s.name.id]?.verdict ? "w-2 bg-rose" : "w-2 bg-line"}`}
-          />
-        ))}
-        <span className="ms-1 text-xs text-ink-soft">
-          שם {index + 1} מתוך {total}
-        </span>
-      </div>
-
-      {!opened ? (
-        <button
-          onClick={() => {
-            setOpened(true);
-            goTo(index);
-          }}
-          className="animate-sealed-pulse flex min-h-64 w-full flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-rose bg-white p-6 text-center shadow-sm"
-        >
-          <span aria-hidden className="font-display text-6xl font-semibold text-rose-dark">?</span>
-          <span className="rounded-full bg-rose-dark px-5 py-2.5 font-medium text-white">לחשיפת השם הראשון</span>
-        </button>
-      ) : (
-        <div key={current.name.id} ref={cardRef} tabIndex={-1} className="animate-name-reveal rounded-3xl focus:outline-none">
-          <NameCard
-            large
-            suggestion={current}
-            rating={state.ratings[current.name.id]}
-            showSex={state.babySex === "unknown"}
-            allowNotes={allowNotes}
-            onRate={(verdict) => rate(current.name.id, verdict)}
-            onNote={(note) => setNote(current.name.id, note)}
-            onUndoTaken={() => undoTaken(current.name.id, current.name.nameHe)}
-          />
-        </div>
+      {showTip && (
+        <MascotSays mood="happy" size={40} className="mb-3 text-sm">
+          טיפ: לחיצה על ⓘ פותחת את כל הפרטים על השם.
+        </MascotSays>
       )}
 
-      {opened && isLast && allRated && allowNotes && (
+      <div className="grid grid-cols-2 gap-2.5">
+        {round.suggestions.map((x, i) => (
+          <RoundCard
+            key={x.name.id}
+            suggestion={x}
+            position={i + 1}
+            flipped={flipped.has(x.name.id)}
+            rating={state.ratings[x.name.id]}
+            showSex={state.babySex === "unknown"}
+            onFlip={() => flip(x.name.id)}
+            onInfo={() => {
+              setTipSeen(true);
+              setWhyNotId(null);
+              setDetailsId(x.name.id);
+            }}
+            onRate={(verdict) => rate(x.name.id, verdict)}
+            onUndoTaken={() => undoTaken(x.name.id, x.name.nameHe)}
+          />
+        ))}
+      </div>
+
+      {allRated && allowNotes && (
         <input
           className={`${inputClass} mt-4 text-base sm:text-sm`}
           maxLength={200}
@@ -333,21 +319,34 @@ export function Rounds() {
         />
       )}
 
-      {opened &&
-        (isLast ? (
-          <Button className="mt-6 w-full py-4 text-lg" disabled={!allRated} onClick={next}>
-            {roundNumber >= ROUNDS_PER_PASS ? "לסיכום" : "לסבב הבא"}
-          </Button>
-        ) : (
-          <Button className="mt-6 w-full py-4 text-lg" disabled={!currentRated} onClick={() => goTo(index + 1)}>
-            לשם הבא
-          </Button>
-        ))}
+      <Button className="mt-6 w-full py-4 text-lg" disabled={!allRated} onClick={next}>
+        {roundNumber >= ROUNDS_PER_PASS ? "לסיכום" : "לסבב הבא"}
+      </Button>
 
-      {opened && index > 0 && (
-        <button className="mx-auto mt-2 block min-h-11 text-sm text-ink-soft underline" onClick={() => goTo(index - 1)}>
-          חזרה לשם הקודם
-        </button>
+      {details && (
+        <NameCard
+          suggestion={details}
+          rating={state.ratings[details.name.id]}
+          showSex={state.babySex === "unknown"}
+          allowNotes={allowNotes}
+          onNote={(note) => setNote(details.name.id, note)}
+          onTaken={() => {
+            setDetailsId(null);
+            rate(details.name.id, "taken");
+          }}
+          onClose={() => setDetailsId(null)}
+        />
+      )}
+
+      {whyNot && (
+        <WhyNot
+          key={whyNot.name.id}
+          nameHe={whyNot.name.nameHe}
+          allowNotes={allowNotes}
+          onTaken={() => rate(whyNot.name.id, "taken")}
+          onReason={(reason) => setWhyNot(whyNot.name.id, reason)}
+          onClose={() => setWhyNotId(null)}
+        />
       )}
     </div>
   );
