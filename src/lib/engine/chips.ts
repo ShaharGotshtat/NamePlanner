@@ -14,7 +14,6 @@ export const CHIPS: ChipDefinition[] = [
   { id: "notTop20", label: "לא בטופ 20 בשנתיים האחרונות" },
   { id: "fitsSiblings", label: "מתאים לשמות האחים והאחיות" },
   { id: "flowsWithSurname", label: "זורם עם שם המשפחה" },
-  { id: "grandparentFriendly", label: "יתקבל יפה אצל סבא וסבתא" },
   { id: "dueDateLink", label: "קשור לחג, לעונה או למזל" },
   { id: "midLength", label: "לא קצר או ארוך מדיי" },
   { id: "noUnisex", label: "ללא שמות יוניסקס", filter: true },

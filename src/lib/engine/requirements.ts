@@ -105,8 +105,6 @@ function checkChip(id: ChipId, entry: NameEntry, ctx: MatchContext): Check | nul
       const latest = entry.stats.at(-1)!;
       return fit(!wasInTop(entry, 20, 2), `מקום ${latest.rank} ב-${latest.year}`, `היה בטופ 20 בשנתיים האחרונות`);
     }
-    case "grandparentFriendly":
-      return fit(entry.tags.style !== "modern", "שם מוכר שעובר בין הדורות", "שם מודרני יחסית");
     case "dueDateLink":
       return dueDateFit(entry, ctx);
     case "midLength": {

@@ -52,7 +52,7 @@ Where a design and a spec below disagree, the spec wins. Parts of a design that 
 ## What the app does today (observed)
 
 - Saved data: one localStorage key, `nameplanner:v1`, with keys `step, terms, babySex, dueDate, dueDerived, surname, family, chips, freeText, notes, namesWeLike, declined, profile, checkedInput, freeTextDisabled, pass, rounds, ratings, favoriteId, ourPick, token, savedAt`. Also `nameplanner:run` and `nameplanner:daily`.
-- `chips` maps criterion id to `"want" | "must"`. Ids seen: `clearMeaning, englishFriendly, singleSpelling, notTop20, fitsSiblings, flowsWithSurname, grandparentFriendly, dueDateLink, noUnisex`.
+- `chips` maps criterion id to `"want" | "must"`. Ids seen: `clearMeaning, englishFriendly, singleSpelling, notTop20, fitsSiblings, flowsWithSurname, dueDateLink, noUnisex`.
 - `dueDerived` example: `{hebrewMonth:"ניסן", holiday:"פסח", zodiac:"טלה", season:"אביב"}`.
 - API: `POST /api/session`, `/api/events`, `/api/preferences`, `/api/rounds` (returns 4 suggestions).
 - Name record fields: `id, nameHe, niqqud, translit[], sexRatio (share of boys), meaningHe, origin, originHe, biblicalRef, variants, tags{links[], style, hebrewWord, singleSpelling, englishFriendly, meaningCategories[]}, stats[{rank, year, count}]`. Rank `9999` means "not ranked / 0 births".
