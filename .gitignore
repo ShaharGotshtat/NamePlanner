@@ -13,3 +13,6 @@ data/private/
 
 # Error-fixer workflow scratch output (.github/workflows/error-fixer.yml)
 /error-fixer-out/
+
+# Benchmark output (scripts/bench-generate.ts)
+/bench-results/

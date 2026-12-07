@@ -118,6 +118,32 @@ export function rankCandidates(names: NameEntry[], req: RoundRequest): Candidate
   return mostWants.length >= ROUND_SIZE ? mostWants : passing;
 }
 
+/** Why a name the model proposed on its own cannot be shown. */
+export type Rejection = "not in list" | "wrong sex" | "already shown or blocked" | "misses a must";
+
+/**
+ * Checks a name the model proposed without a candidate list (the generate-then-check prototype):
+ * the same hard rules as rankCandidates, then the same score, so a passing name is a normal Candidate.
+ */
+export function checkerFor(names: NameEntry[], req: RoundRequest) {
+  const blockedIds = new Set([...req.shownIds, ...req.ratings.map((r) => r.nameId)]);
+  const isBlocked = blockedByName(req);
+  const signals = signalsFor(names, req);
+  return (proposed: string): { candidate: Candidate } | { rejection: Rejection; detail?: string; entry?: NameEntry } => {
+    const entry = findByName(names, proposed);
+    if (!entry) return { rejection: "not in list" };
+    if (!fitsBabySex(entry, req.babySex)) return { rejection: "wrong sex", entry };
+    if (blockedIds.has(entry.id) || isBlocked(entry)) return { rejection: "already shown or blocked", entry };
+    const candidate = score(entry, req, signals);
+    if (!candidate) {
+      const missed = evaluate(entry, req, signals.ctx).lines.filter((l) => l.fit !== "met" && l.requirement.includes("(חובה)"));
+      const detail = missed.map((l) => l.requirement).join(", ") || (req.chips.noUnisex && nameSex(entry) === "unisex" ? "ללא שמות יוניסקס" : "");
+      return { rejection: "misses a must", detail, entry };
+    }
+    return { candidate };
+  };
+}
+
 /**
  * Names per round. When the Musts (chips and strict free-text wishes) leave fewer names than a
  * full search shows, they are spread over the rounds: 7 names make rounds of 3, 3 and 1.
