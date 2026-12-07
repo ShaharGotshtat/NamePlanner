@@ -269,6 +269,39 @@ export async function pickWithModel(
   names: NameEntry[],
   size = ROUND_SIZE,
 ): Promise<Map<number, string> | null> {
+  const output = await structuredCall({ model: MODELS.pick, system: ROUND_SYSTEM, prompt: pickPrompt(candidates, req, names, size), schema: roundOutput, maxTokens: 4000 });
+  if (!output) return null;
+  return validPicks(output.picks, candidates, size);
+}
+
+function validPicks(picks: { id: number; reason: string }[], candidates: Candidate[], size: number): Map<number, string> {
+  const candidateIds = new Set(candidates.map((c) => c.entry.id));
+  const valid = picks.filter((p) => candidateIds.has(p.id)).slice(0, size);
+  return new Map(valid.map((p) => [p.id, shortReason(asOutput(p.reason, 200))]));
+}
+
+/** Prototype (not used by the app): the pick may also name up to `extras` names from outside the list. */
+const roundWithExtrasOutput = roundOutput.extend({ extras: z.array(z.object({ name: z.string(), reason: z.string() })) });
+
+export async function pickWithExtras(
+  candidates: Candidate[],
+  req: RoundRequest,
+  names: NameEntry[],
+  size: number,
+  extras: number,
+): Promise<{ reasons: Map<number, string>; extras: { name: string; reason: string }[] } | null> {
+  const prompt = `${pickPrompt(candidates, req, names, size)}
+
+Besides the list: if you know up to ${extras} real names, given to babies in Israel today, that are not in the candidate list and fit this parent clearly better than the list's names, put them in "extras" (Hebrew spelling as usual in Israel, with a reason), best first. They must meet every must and the baby's sex. Leave "extras" empty when the list is good enough. Still fill "picks" with ${size} ids from the list: we use your extras first and your picks for the rest. This is the only exception to choosing from the list.`;
+  const output = await structuredCall({ model: MODELS.pick, system: ROUND_SYSTEM, prompt, schema: roundWithExtrasOutput, maxTokens: 4000 });
+  if (!output) return null;
+  return {
+    reasons: validPicks(output.picks, candidates, size),
+    extras: output.extras.slice(0, extras).map((e) => ({ name: asData(e.name, 40), reason: shortReason(asOutput(e.reason, 200)) })),
+  };
+}
+
+function pickPrompt(candidates: Candidate[], req: RoundRequest, names: NameEntry[], size: number): string {
   const nameById = new Map(names.map((n) => [n.id, n.nameHe]));
   const ratedNames = req.ratings
     .filter((r) => r.verdict !== "taken")
@@ -291,12 +324,7 @@ What the No names have in common, and no Interesting name has: ${patterns.join("
 
 Candidates, best first by our ranking:
 ${candidates.map(describeCandidate).join("\n")}`;
-
-  const output = await structuredCall({ model: MODELS.pick, system: ROUND_SYSTEM, prompt, schema: roundOutput, maxTokens: 4000 });
-  if (!output) return null;
-  const candidateIds = new Set(candidates.map((c) => c.entry.id));
-  const valid = output.picks.filter((p) => candidateIds.has(p.id)).slice(0, size);
-  return new Map(valid.map((p) => [p.id, shortReason(asOutput(p.reason, 200))]));
+  return prompt;
 }
 
 const ourPickOutput = z.object({ reason: z.string() });

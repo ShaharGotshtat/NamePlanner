@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { Messages } from "@anthropic-ai/sdk/resources/messages";
 import { checkerFor, modelCandidatesFor, pickDiverse, rankCandidates, roundSizeFor, type Candidate } from "../src/lib/engine/round";
-import { pickWithModel } from "../src/lib/server/ai";
+import { pickWithExtras, pickWithModel } from "../src/lib/server/ai";
 import { generateThenCheck, type GenerateStats } from "../src/lib/server/generate";
 import type { NameEntry, ParsedProfile, Rating, RoundRequest, TextRequirement, Verdict } from "../src/lib/types";
 
@@ -10,10 +10,19 @@ import type { NameEntry, ParsedProfile, Rating, RoundRequest, TextRequirement, V
  * Compares the current pick (ranked candidates -> Sonnet chooses) with generate-then-check (Sonnet proposes
  * from the preferences alone -> code keeps names in our list that pass the Musts). Same preference sets,
  * same simulated votes, 3 rounds each. Needs ANTHROPIC_API_KEY; uses data/names.json, writes nothing to the DB.
- * npx tsx --env-file=.env.local scripts/bench-generate.ts [runs] [set ids comma-separated]
+ * Also: "extras" (today's pick, plus up to 3 names the model adds from outside the list, checked by code) and
+ * "sample" (today's pick, but the model's list is a random sample from a band twice as wide, kept in score order).
+ * npx tsx --env-file=.env.local scripts/bench-generate.ts [runs] [set ids comma-separated or all] [methods, default current,generate]
  */
 const runs = Number(process.argv[2] ?? 3);
-const only = process.argv[3]?.split(",");
+const picked = process.argv[3]?.split(",").filter((x) => x && x !== "all");
+const only = picked?.length ? picked : undefined;
+const METHOD_IDS = ["current", "generate", "extras", "sample"] as const;
+type Method = (typeof METHOD_IDS)[number];
+const methods = (process.argv[4]?.split(",") ?? ["current", "generate"]) as Method[];
+/** How many names outside the list the "extras" method may add, and how much wider the "sample" band is. */
+const EXTRAS = 3;
+const SAMPLE_WIDTH = 2;
 const names: NameEntry[] = JSON.parse(readFileSync("data/names.json", "utf8"));
 const PRICE = { input: 2, output: 10 }; // Sonnet USD per Mtok, as in llm.ts
 
@@ -117,11 +126,13 @@ interface RoundLog {
   /** Latest CBS rank of each pick (1 = most common). */
   ranks: number[];
   gen?: GenerateStats;
+  /** extras method: names the model added from outside the list, what became of them, and how many were shown. */
+  extras?: { proposed: number; rejected: Record<string, number>; used: number; usedNames: string[]; usedRanks: number[]; notInList: string[]; mustMisses: string[] };
 }
 
 const latestRank = (e: NameEntry) => e.stats.at(-1)?.rank ?? 9999;
 
-async function runMethod(method: "current" | "generate", scenario: Scenario): Promise<RoundLog[]> {
+async function runMethod(method: Method, scenario: Scenario): Promise<RoundLog[]> {
   const ratings: Rating[] = [];
   const shownIds: number[] = [];
   const log: RoundLog[] = [];
@@ -134,12 +145,44 @@ async function runMethod(method: "current" | "generate", scenario: Scenario): Pr
     let chosen: Candidate[] = [];
     let fromModel = 0;
     let gen: GenerateStats | undefined;
+    let extras: RoundLog["extras"];
     await usageStore.run(usage, async () => {
       if (method === "current") {
         const reasons = await pickWithModel(ranked.slice(0, modelCandidatesFor(r)), r, names, size);
         chosen = ranked.filter((c) => reasons?.has(c.entry.id)).slice(0, size);
         fromModel = chosen.length;
         for (const c of pickDiverse(ranked, r.babySex, size)) if (chosen.length < size && !chosen.includes(c)) chosen.push(c);
+      } else if (method === "sample") {
+        const band = ranked.slice(0, modelCandidatesFor(r) * SAMPLE_WIDTH);
+        const keep = new Set([...band].sort(() => Math.random() - 0.5).slice(0, modelCandidatesFor(r)));
+        const list = band.filter((c) => keep.has(c));
+        const reasons = await pickWithModel(list, r, names, size);
+        chosen = list.filter((c) => reasons?.has(c.entry.id)).slice(0, size);
+        fromModel = chosen.length;
+        for (const c of pickDiverse(ranked, r.babySex, size)) if (chosen.length < size && !chosen.includes(c)) chosen.push(c);
+      } else if (method === "extras") {
+        const list = ranked.slice(0, modelCandidatesFor(r));
+        const result = await pickWithExtras(list, r, names, size, EXTRAS);
+        const check = checkerFor(names, r);
+        extras = { proposed: 0, rejected: {}, used: 0, usedNames: [], usedRanks: [], notInList: [], mustMisses: [] };
+        for (const e of result?.extras ?? []) {
+          extras.proposed++;
+          const x = check(e.name);
+          if ("rejection" in x) {
+            extras.rejected[x.rejection] = (extras.rejected[x.rejection] ?? 0) + 1;
+            if (x.rejection === "not in list") extras.notInList.push(e.name);
+            if (x.rejection === "misses a must") extras.mustMisses.push(`${e.name}: ${x.detail}`);
+            continue;
+          }
+          if (chosen.some((c) => c.entry.id === x.candidate.entry.id) || chosen.length >= size) continue;
+          chosen.push(x.candidate);
+          extras.used++;
+          extras.usedNames.push(x.candidate.entry.nameHe);
+          extras.usedRanks.push(latestRank(x.candidate.entry));
+        }
+        for (const c of ranked.filter((c) => result?.reasons.has(c.entry.id))) if (chosen.length < size && !chosen.some((x) => x.entry.id === c.entry.id)) chosen.push(c);
+        fromModel = chosen.length;
+        for (const c of pickDiverse(ranked, r.babySex, size)) if (chosen.length < size && !chosen.some((x) => x.entry.id === c.entry.id)) chosen.push(c);
       } else {
         const result = await generateThenCheck(r, names, size, ranked);
         chosen = result.chosen;
@@ -150,7 +193,7 @@ async function runMethod(method: "current" | "generate", scenario: Scenario): Pr
     const ms = Date.now() - started;
     const check = checkerFor(names, r);
     const compliant = chosen.filter((c) => "candidate" in check(c.entry.nameHe)).length;
-    log.push({ round, ms, usage, picks: chosen.map((c) => c.entry.nameHe), fromModel, compliant, ranks: chosen.map((c) => latestRank(c.entry)), gen });
+    log.push({ round, ms, usage, picks: chosen.map((c) => c.entry.nameHe), fromModel, compliant, ranks: chosen.map((c) => latestRank(c.entry)), gen, extras });
     chosen.forEach((c, i) => {
       shownIds.push(c.entry.id);
       ratings.push({ nameId: c.entry.id, verdict: VERDICTS[i % VERDICTS.length] });
@@ -171,33 +214,32 @@ const jaccard = (a: string[], b: string[]) => {
   return inter / (A.size + B.size - inter || 1);
 };
 
-type Results = Record<string, Record<"current" | "generate", RoundLog[][]>>;
+type Results = Record<string, Partial<Record<Method, RoundLog[][]>>>;
 const results: Results = {};
 const scenarios = SCENARIOS.filter((s) => !only || only.includes(s.id));
 
 await Promise.all(
   scenarios.map(async (s) => {
-    results[s.id] = { current: [], generate: [] };
+    results[s.id] = Object.fromEntries(methods.map((m) => [m, []]));
     for (let run = 1; run <= runs; run++) {
-      const [current, generate] = await Promise.all([runMethod("current", s), runMethod("generate", s)]);
-      results[s.id].current.push(current);
-      results[s.id].generate.push(generate);
+      const logs = await Promise.all(methods.map((m) => runMethod(m, s)));
+      methods.forEach((m, i) => results[s.id][m]!.push(logs[i]));
       console.error(`${s.id} run ${run} done`);
     }
   }),
 );
 
 // Report
-const lines: string[] = [`# Generate-then-check vs current pick`, ``, `${runs} runs x 3 rounds per set, ${names.length} names in data/names.json. ${new Date().toISOString()}`, ``];
+const lines: string[] = [`# Pick methods compared: ${methods.join(", ")}`, ``, `${runs} runs x 3 rounds per set, ${names.length} names in data/names.json. ${new Date().toISOString()}`, ``];
 const row = (cells: (string | number)[]) => `| ${cells.join(" | ")} |`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const totals = { current: [] as RoundLog[], generate: [] as RoundLog[] };
+const totals = Object.fromEntries(methods.map((m) => [m, [] as RoundLog[]])) as Record<Method, RoundLog[]>;
 
 lines.push(row(["Set", "Method", "Median ms/round", "Tokens in/out per round", "USD per round", "From model", "Hard rules OK", "Round-1 overlap between runs", "Unique names (all rounds)", "Median CBS rank"]));
 lines.push(row(Array(10).fill("---")));
 for (const s of scenarios) {
-  for (const method of ["current", "generate"] as const) {
-    const allRuns = results[s.id][method];
+  for (const method of methods) {
+    const allRuns = results[s.id][method]!;
     const rounds = allRuns.flat();
     totals[method].push(...rounds);
     const r1 = allRuns.map((r) => r[0].picks);
@@ -222,11 +264,12 @@ for (const s of scenarios) {
   }
 }
 
+if (methods.includes("generate")) {
 lines.push(``, `## Generate-then-check: what happened to the model's proposals`, ``);
 lines.push(row(["Set", "Proposed", "Not in list", "Misses a must", "Wrong sex", "Already shown/blocked", "Duplicate", "Rounds needing a retry", "Rounds needing fallback"]));
 lines.push(row(Array(9).fill("---")));
 for (const s of scenarios) {
-  const rounds = results[s.id].generate.flat();
+  const rounds = results[s.id].generate!.flat();
   const g = rounds.map((r) => r.gen!);
   const sum = (f: (x: GenerateStats) => number) => g.reduce((a, x) => a + f(x), 0);
   const proposed = sum((x) => x.proposed);
@@ -245,9 +288,22 @@ for (const s of scenarios) {
     ]),
   );
 }
+}
+
+if (methods.includes("extras")) {
+  lines.push(``, `## Extras: names the model added from outside the list`, ``);
+  lines.push(row(["Set", "Proposed", "Not in list", "Misses a must", "Wrong sex", "Already shown/blocked", "Shown", "Median CBS rank of shown extras", "Shown extras"]));
+  lines.push(row(Array(9).fill("---")));
+  for (const s of scenarios) {
+    const x = results[s.id].extras!.flat().map((r) => r.extras!);
+    const sum = (f: (e: NonNullable<RoundLog["extras"]>) => number) => x.reduce((a, e) => a + f(e), 0);
+    const rej = (k: string) => sum((e) => e.rejected[k] ?? 0);
+    lines.push(row([s.id, sum((e) => e.proposed), rej("not in list"), rej("misses a must"), rej("wrong sex"), rej("already shown or blocked"), sum((e) => e.used), median(x.flatMap((e) => e.usedRanks)), [...new Set(x.flatMap((e) => e.usedNames))].join(" ")]));
+  }
+}
 
 lines.push(``, `## Totals`, ``);
-for (const method of ["current", "generate"] as const) {
+for (const method of methods) {
   const rounds = totals[method];
   lines.push(
     `- ${method}: median ${median(rounds.map((r) => r.ms))}ms/round (p90 ${[...rounds.map((r) => r.ms)].sort((a, b) => a - b)[Math.floor(rounds.length * 0.9)]}ms), ` +
@@ -259,10 +315,10 @@ for (const method of ["current", "generate"] as const) {
 lines.push(``, `## Examples`, ``);
 for (const s of scenarios) {
   lines.push(`### ${s.title}`);
-  for (const method of ["current", "generate"] as const) {
-    results[s.id][method].forEach((runLog, i) => lines.push(`- ${method} run ${i + 1}: ${runLog.map((r) => r.picks.join(" ")).join(" | ")}`));
+  for (const method of methods) {
+    results[s.id][method]!.forEach((runLog, i) => lines.push(`- ${method} run ${i + 1}: ${runLog.map((r) => r.picks.join(" ")).join(" | ")}`));
   }
-  const g = results[s.id].generate.flat().map((r) => r.gen!);
+  const g = [...(results[s.id].generate ?? []).flat().map((r) => r.gen!), ...(results[s.id].extras ?? []).flat().map((r) => r.extras!)];
   const notInList = [...new Set(g.flatMap((x) => x.notInList))];
   const misses = [...new Set(g.flatMap((x) => x.mustMisses))];
   if (notInList.length) lines.push(`- not in list: ${notInList.join(", ")}`);
