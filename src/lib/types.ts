@@ -99,7 +99,6 @@ export type ChipId =
   | "notTop20"
   | "fitsSiblings"
   | "flowsWithSurname"
-  | "grandparentFriendly"
   | "dueDateLink"
   | "midLength";
 

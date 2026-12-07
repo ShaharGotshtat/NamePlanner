@@ -140,7 +140,6 @@ const CHIP_ORDER: ChipId[] = [
   "englishFriendly",
   "clearMeaning",
   "noUnisex",
-  "grandparentFriendly",
   "oneSpelling",
   "dueDateLink",
   "midLength",

@@ -124,7 +124,6 @@ Proposed chips (my picks of what Israeli parents tend to weigh; I have not valid
 | Not in the top 20 of the last 2 years | Excludes names in the top 20 in either of the 2 latest years of CBS data (2023 and 2024 today) |
 | Fits our siblings' names | Matches the style and sound of existing children's names |
 | Flows with our surname | Avoids rhyme, repeated sounds, and awkward initials with the surname |
-| Grandparent-friendly | Traditional enough to be accepted by an older generation |
 | Tied to a holiday, season, or zodiac sign | Connects to the Hebrew month, a holiday near the due date, or the baby's zodiac sign from the due date (Aryeh for a baby born under Leo). Offered only when a due date was entered |
 
 An optional "Names we like" field takes a few reference names; the app learns their style (length, sound, origin, meaning) without suggesting them back. The chat box takes anything else, for example "a name with a meaning related to nature" or "not a name of anyone in my class". The app answers in one line confirming how it understood the request ("Got it: nature-related meaning, e.g. trees, water, sky"), so the parent can correct it before the first round.
@@ -233,7 +232,7 @@ Both parents go through Preferences and rounds on their own phones, against the 
 
 1. **Match screen.** Names both marked Interesting appear first as mutual matches. Names one parent marked Interesting and the other Not sure appear as "worth discussing". Each parent also sees the other's No votes and notes, so the couple knows what is off the table before the joint round. No votes stay hidden until both have finished their own rounds, so neither parent is anchored by the other.
 2. **Joint round.** One round of new suggestions that counts toward each parent's 3-round limit (each parent has at most 2 own rounds, and the joint round uses the one that remains), built from both profiles: hard rules from both parents apply (family-name checks plus both parents' Musts), Want preferences are blended. Both rate each card; a name lands in the mutual list only when both mark it Interesting.
-3. **Conflicts.** When the two profiles cannot both be satisfied (one parent Must "Unisex", the other Must "Grandparent-friendly"), the app says so plainly and asks each parent which rule they would relax, rather than returning nothing.
+3. **Conflicts.** When the two profiles cannot both be satisfied (one parent Must "Unisex", the other Must "Not in the top 20 of the last 2 years"), the app says so plainly and asks each parent which rule they would relax, rather than returning nothing.
 4. **Couple summary.** Same three outcomes as above, applied to the mutual list.
 
 **No mutual match.** If no name is marked Interesting by both parents after their own rounds, the Match screen still shows the "worth discussing" names and each parent's No votes, and sends the couple straight to the joint round. If there is still no mutual name after the joint round, both parents see: "Sorry, we couldn't find a name you both like." The screen shows the "worth discussing" names, an Our pick chosen for the couple (see Our pick above), a Go again button for both (a new set of up to 2 own rounds each and 1 joint round, never repeating a name already shown), and the optional field "Names you like, even if they're taken" for each parent.
