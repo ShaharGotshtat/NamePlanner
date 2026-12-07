@@ -8,6 +8,14 @@ import { findNoPatterns, matchesPattern, type NoPattern } from "./no-patterns";
 
 export const ROUND_SIZE = 6;
 export const MODEL_CANDIDATES = 60;
+/**
+ * The sibling and surname chips are judged only by the model, which can choose only from the names it is given,
+ * so it gets a longer list when either is on.
+ */
+export const MODEL_CANDIDATES_FOR_FIT = 90;
+
+export const modelCandidatesFor = (req: Pick<RoundRequest, "chips">) =>
+  req.chips.fitsSiblings || req.chips.flowsWithSurname ? MODEL_CANDIDATES_FOR_FIT : MODEL_CANDIDATES;
 
 const WEIGHTS = { want: 2, interesting: 3, unsure: 1, noPattern: -1.5, reference: 1.5, sibling: 1, diversity: 2 };
 const LIKED_MATCH = 0.6;

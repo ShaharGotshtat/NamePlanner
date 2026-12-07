@@ -241,6 +241,27 @@ function sexInstruction(babySex: BabySex, noUnisex: boolean): string {
     : "The baby's sex is not known yet: pick at least one boy name, one girl name and one unisex name; the other names may be of any sex.";
 }
 
+const FIT_LEVEL = {
+  must: "This is a must: pick only names that fit well, even if they are lower in our ranking.",
+  want: "This is a wish: prefer names that fit well, among the other wishes.",
+} as const;
+
+/**
+ * The sibling and surname chips are judged by the model, not by code: it gets the chip with its level and
+ * the names to judge against. Nothing when the chip is off or the data it needs is missing.
+ */
+export function modelFitTasks(req: Pick<RoundRequest, "chips" | "family" | "surname">): string {
+  const tasks: string[] = [];
+  const siblings = req.family.some((f) => f.relation === "sibling" && looksLikeName(f.name));
+  if (req.chips.fitsSiblings && siblings) {
+    tasks.push(`Fit with the siblings: judge each pick as a name for the siblings' brother or sister. It should feel like it belongs in the same family: a similar style, period and register (for example modern Israeli, traditional, international), and sit well when the names are said together. It must not be so close to a sibling's name in sound that the two are easily confused or rhyme. ${FIT_LEVEL[req.chips.fitsSiblings]}`);
+  }
+  if (req.chips.flowsWithSurname && looksLikeName(req.surname)) {
+    tasks.push(`Flow with the surname: say each pick aloud with the family surname, first name then surname. It should be easy to say: no ending that merges into the surname's start, no rhyme with the surname, no repeated sound that trips the tongue, and no awkward or funny meaning or phrase when the two are said together. ${FIT_LEVEL[req.chips.flowsWithSurname]}`);
+  }
+  return tasks.length ? `Judge these chips yourself, as our ranking ignores them:\n- ${tasks.join("\n- ")}\nWhen a pick fits one of them clearly, its reason may say so (for example: מתחבר יפה לשמות האחים).` : "";
+}
+
 /** Lets the model choose among the ranked candidates. Ids outside the list are dropped. */
 export async function pickWithModel(
   candidates: Candidate[],
@@ -255,14 +276,16 @@ export async function pickWithModel(
   const patterns = noPatternsFor(names, req).map((p) => `${p.label} (${p.count} names)`);
 
   const chips = Object.entries(req.chips).map(([id, level]) => `${chipLabel(id as ChipId)} (${level})`);
+  const surname = req.chips.flowsWithSurname && looksLikeName(req.surname) ? asData(req.surname, 60) : null;
+  const fitTasks = modelFitTasks(req);
   const prompt = `${sexInstruction(req.babySex, !!req.chips.noUnisex)}
 Pick ${size} names.
 
 Parent's chips: ${chips.join(", ") || "none"}
 <parent_input>
 Parent's free-text wishes as understood: ${req.profile ? asData(req.profile.summary, 300) : "none"}
-Sibling names: ${req.family.filter((f) => f.relation === "sibling" && looksLikeName(f.name)).map((f) => asData(f.name, 60)).join(", ") || "none"}
-</parent_input>
+Sibling names: ${req.family.filter((f) => f.relation === "sibling" && looksLikeName(f.name)).map((f) => asData(f.name, 60)).join(", ") || "none"}${surname ? `\nFamily surname: ${surname}` : ""}
+</parent_input>${fitTasks ? `\n${fitTasks}` : ""}
 Verdicts so far: ${ratedNames.join(", ") || "none"}
 What the No names have in common, and no Interesting name has: ${patterns.join(", ") || "nothing yet"}
 
