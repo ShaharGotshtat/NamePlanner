@@ -3,12 +3,11 @@ import { featuresOf, findByName, nameSex, wasInTop } from "@/lib/names/catalog";
 import { normalizeHebrew } from "@/lib/names/features";
 import { commonness } from "@/lib/names/commonness";
 import { dueChipLabel, dueHeadline, linkCodes, linkLabel, type LinkCode } from "@/lib/links";
-import { chipLabel, isFilterChip } from "./chips";
+import { chipLabel, isFilterChip, isModelChip } from "./chips";
 import { closest, profileOf, profileOfText, type NameProfile } from "./similarity";
 
 export interface MatchContext {
   siblings: NameProfile[];
-  surname: string;
   /** Codes of what the due date is linked to, and the chip's label naming them. */
   dueLinks: LinkCode[];
   dueLabel: string | null;
@@ -16,7 +15,7 @@ export interface MatchContext {
 }
 
 /** Siblings found in the name list are compared on everything we know about them, including style. */
-export function matchContext(req: Pick<RoundRequest, "family" | "surname" | "dueDerived">, names: NameEntry[] = []): MatchContext {
+export function matchContext(req: Pick<RoundRequest, "family" | "dueDerived">, names: NameEntry[] = []): MatchContext {
   const due = req.dueDerived;
   const profileOfName = (name: string) => {
     const entry = findByName(names, name);
@@ -24,7 +23,6 @@ export function matchContext(req: Pick<RoundRequest, "family" | "surname" | "due
   };
   return {
     siblings: req.family.filter((f) => f.relation === "sibling").map((f) => profileOfName(f.name)),
-    surname: normalizeHebrew(req.surname),
     dueLinks: due ? linkCodes(due.links ?? [due.hebrewMonth, due.holiday, due.zodiac, due.season]) : [],
     dueLabel: due ? dueChipLabel(due) : null,
     dueHeadline: due ? dueHeadline(due) : null,
@@ -49,15 +47,6 @@ export const hasHebrewSource = (entry: NameEntry) => entry.tags.hebrewWord || en
 
 /** The chip also needs a known meaning: the data writes "פירוש השם לא ודאי" when no source explains a name (סיאל). */
 export const hasClearHebrewMeaning = (entry: NameEntry) => hasHebrewSource(entry) && !entry.meaningHe.includes("לא ודאי");
-
-function surnameClashes(entry: NameEntry, surname: string): string[] {
-  const name = normalizeHebrew(entry.nameHe);
-  const clashes: string[] = [];
-  if (name[0] === surname[0]) clashes.push("אותה אות פותחת");
-  if (name.at(-1) === surname.at(-1)) clashes.push("חריזה בסוף");
-  if (name.at(-1) === surname[0]) clashes.push("השם נבלע בשם המשפחה");
-  return clashes;
-}
 
 /** Met when the name is linked to something around the due date; partly when it is linked only to other dates. */
 export function dueDateFit(entry: NameEntry, ctx: MatchContext): Check | null {
@@ -113,19 +102,10 @@ function checkChip(id: ChipId, entry: NameEntry, ctx: MatchContext): Check | nul
       if (syllables > 3) return { fit: "not_met", detail: `שם ארוך, ${syllables} הברות` };
       return { fit: "met", detail: `${syllables} הברות` };
     }
-    case "fitsSiblings": {
-      const match = closest(profileOf(entry), ctx.siblings);
-      if (!match) return null;
-      if (match.score >= SIBLING_MATCH) return { fit: "met", detail: `בסגנון של ${match.profile.name}` };
-      if (match.score >= 0.34) return { fit: "partly", detail: "דומה בחלק מהמאפיינים לשמות האחים והאחיות" };
-      return { fit: "not_met", detail: "שונה בסגנון משמות האחים והאחיות" };
-    }
-    case "flowsWithSurname": {
-      if (!ctx.surname) return null;
-      const clashes = surnameClashes(entry, ctx.surname);
-      if (!clashes.length) return { fit: "met", detail: "נשמע טוב עם שם המשפחה" };
-      return { fit: clashes.length === 1 ? "partly" : "not_met", detail: clashes.join(", ") };
-    }
+    case "fitsSiblings":
+    case "flowsWithSurname":
+      // Judged by the round model (see isModelChip).
+      return null;
   }
 }
 
@@ -275,6 +255,7 @@ export function evaluate(entry: NameEntry, req: Pick<RoundRequest, "chips" | "pr
   let wantsTotal = 0;
 
   for (const [id, level] of Object.entries(req.chips) as [ChipId, ChipLevel][]) {
+    if (isModelChip(id)) continue;
     const check = checkChip(id, entry, ctx);
     if (!check) continue;
     if (isFilterChip(id)) {
@@ -305,7 +286,8 @@ export function evaluate(entry: NameEntry, req: Pick<RoundRequest, "chips" | "pr
     if (check.fit === "met") wantsMet++;
   }
 
-  if (ctx.siblings.length && !req.chips.fitsSiblings) {
+  // Taste inferred from the siblings, chip or not. The chip itself is judged by the round model.
+  if (ctx.siblings.length) {
     const match = closest(profileOf(entry), ctx.siblings);
     if (match && match.score >= SIBLING_MATCH) {
       lines.push({ requirement: "הטעם של שמות האחים והאחיות", fit: "met", detail: `בסגנון של ${match.profile.name}` });

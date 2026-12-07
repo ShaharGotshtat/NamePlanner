@@ -1,4 +1,4 @@
-import { MODEL_CANDIDATES, pickDiverse, rankCandidates, roundSizeFor, standardReason, toSuggestion } from "@/lib/engine/round";
+import { modelCandidatesFor, pickDiverse, rankCandidates, roundSizeFor, standardReason, toSuggestion } from "@/lib/engine/round";
 import { dueDateNotice } from "@/lib/engine/requirements";
 import { SERVER_ID } from "@/lib/analytics/events";
 import { pickWithModel } from "@/lib/server/ai";
@@ -20,7 +20,7 @@ export const POST = handler(async (request) => {
   let reasons: Map<number, string> | null = null;
   if (ranked.length && canCallModel(session)) {
     session.calls++;
-    reasons = await pickWithModel(ranked.slice(0, MODEL_CANDIDATES), req, names, size);
+    reasons = await pickWithModel(ranked.slice(0, modelCandidatesFor(req)), req, names, size);
   }
 
   const chosen = ranked.filter((c) => reasons?.has(c.entry.id)).slice(0, size);
