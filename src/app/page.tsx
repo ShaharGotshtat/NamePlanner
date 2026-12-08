@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { App } from "@/components/App";
-import { HomeIntro } from "@/components/pages/HomeIntro";
 import { APP_NAME, APP_NAME_EN } from "@/lib/constants";
 import { SEO_DESCRIPTION, SITE_URL } from "@/lib/site";
 
@@ -26,7 +25,6 @@ export default function Home() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <App />
-      <HomeIntro />
     </>
   );
 }
