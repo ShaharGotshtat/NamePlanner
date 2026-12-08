@@ -94,3 +94,11 @@ body {
   .animate-mascot-bob,
   .animate-mascot-pop { animation: none; }
 }
+
+/* The server-rendered intro under the app shows only on the welcome screen (src/components/pages/HomeIntro.tsx). */
+.home-intro {
+  display: none;
+}
+html[data-step="welcome"] .home-intro {
+  display: block;
+}

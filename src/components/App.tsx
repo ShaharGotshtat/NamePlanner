@@ -50,6 +50,10 @@ function Shell() {
   useEffect(watchPage, []);
   useAnalytics(state);
   useEffect(() => setScreen(state.step), [state.step]);
+  // Lets CSS show the server-rendered home intro on the welcome screen only.
+  useEffect(() => {
+    document.documentElement.dataset.step = state.step;
+  }, [state.step]);
 
   // A new screen or round opens at the top, with focus on its heading for screen readers.
   const view = `${state.step}:${state.rounds.length}`;
