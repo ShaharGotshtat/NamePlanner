@@ -9,7 +9,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 ענבר	עִנְבָּר	Inbar	שרף מאובן בצבע צהוב-כתום	עברית					טבע, יופי	1	modern	1		M
 ניצן	נִיצָּן	Nitzan,Nitsan	הנבט הראשון של הפרח	עברית					טבע	1	modern	1	אביב, פסח	H
 שפרה	שִׁפְרָה	Shifra	יופי, נעימות; אחת המיילדות במצרים	תנ״ך	שמות א׳, ט״ו	שיפרה			יופי, תנ״כי	0	traditional	1		H
-רננה	רְנָנָה	Renana	שירת שמחה	תנ״ך	תהלים ס״ג, ו׳	ריננה			שמחה, תכונה	1	modern	1		H
+רננה	רְנָנָה	Renana	שירת שמחה	תנ״ך	תהלים ס״ג, ו׳	ריננה			שמחה, תכונה	1	modern	0		H
 אילת	אֵילַת	Eilat,Ayelet	עיר הנמל בדרום הארץ, על חוף ים סוף; עיר שנזכרת בתנ״ך; גם כתיב חסר של איילת	תנ״ך	דברים ב׳, ח׳				טבע, תנ״כי	0	modern	1		M
 עינב	עֵינָב	Einav,Enav	גרגר של ענב	עברית					טבע	1	modern	1		H
 חגית	חַגִּית	Hagit,Chagit	אשת דוד המלך; מלשון חג	תנ״ך	שמואל ב׳ ג׳, ד׳				שמחה, תנ״כי	0	classic	0	חגים	M
@@ -631,7 +631,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 אלינוי	אֱלִינוֹי	Elinoy	האל הוא יופיי	עברית					יופי, אמונה	0	modern	1		H
 ענת	עֲנָת	Anat	ענות, שירה; שמגר בן ענת, שופט בישראל	תנ״ך	שופטים ג׳, ל״א				תנ״כי	0	classic	1		H
 אליאנה	אֱלִיאָנָה	Eliana,Elianna	האל ענה לי	עברית; בינלאומי					אמונה	0	modern	1		H
-עטרת	עֲטֶרֶת	Ateret	כתר	תנ״ך					מלכות	1	modern	1		H
+עטרת	עֲטֶרֶת	Ateret	כתר	תנ״ך					מלכות	1	modern	0		H
 ענאל	עֲנָאֵל	Anael	האל ענה	עברית		ענהאל	ענהאל		אמונה	0	modern	1		M
 אורון	אוֹרוֹן	Oron	אור קטן	עברית					אור	0	modern	1		H
 חנניה	חֲנַנְיָה	Chananya,Hananya	חנן יה; מחבריו של דניאל	תנ״ך	דניאל א׳, ו׳				אמונה, תנ״כי	0	traditional	0		H
@@ -748,7 +748,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 פרומט	פְרוּמֶט	Frumet	אדוקה, ביידיש	יידיש					אמונה, תכונה	0	traditional	0		M
 נהורה	נְהוֹרָה	Nehora	אור, בארמית	ארמית					אור	0	modern	1		H
 ארטיום	אַרְטְיוֹם	Artyom	שם רוסי, על שם האלה ארטמיס	רוסית; יוונית						0	modern	1		H
-חני	חַנִּי	Chani,Hani	חן. צורת חיבה של חנה	עברית				חנה	יופי	0	classic	1		H
+חני	חַנִּי	Chani,Hani	חן. צורת חיבה של חנה	עברית				חנה	יופי	0	classic	0		H
 לילה	לַיְלָה	Laila	השעות שבין השקיעה לזריחה	תנ״ך					טבע	1	modern	1		H
 תמרי	תָּמָרִי	Tamari	התמר שלי	עברית; טבע (צמח)					טבע	0	modern	1		H
 מאירה	מְאִירָה	Meira	נותנת אור	עברית					אור	1	traditional	1		H
@@ -766,7 +766,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 דליה	דַּלְיָה	Dalia	פרח הדליה; גם: ענף	עברית; טבע (צמח)					טבע, יופי	1	classic	1		H
 שראל	שַׂרְאֵל	Sarel	שר האל	עברית					אמונה	0	modern	1		M
 שלהבת	שַׁלְהֶבֶת	Shalhevet	להבת אש	תנ״ך	שיר השירים ח׳, ו׳				אור, אהבה	1	modern	1		H
-רווה	רָווֶה	Raveh	שבע, מלא	תנ״ך	ירמיהו ל״א, י״א					1	modern	1		M
+רווה	רָווֶה	Raveh	שבע, מלא	תנ״ך	ירמיהו ל״א, י״א					1	modern	0		M
 צילה	צִילָּה	Tzila,Zila	הצל שלי; אשת למך	תנ״ך	בראשית ד׳, י״ט				תנ״כי	0	classic	1		H
 טובי	טוֹבִי	Tovi	הטוב שלי	עברית						0	modern	1		M
 ריו	רִיוֹ	Rio	נהר, בספרדית ובפורטוגזית	ספרדית; טבע (מים)					טבע	0	modern	1		M
@@ -972,7 +972,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 נסלי	נֶסְלִי	Nesli	שם חדש: נס לי, קרה לי נס	עברית						0	modern	1		L
 אודאל	אוֹדְאֵל	Odel	אודה לאל	עברית		אודל	אודל		אמונה	0	modern	1		L
 ג'וליה	ג'וּלְיָה	Julia	שם משפחה רומי עתיק. הצורה הנקבית האנגלית של יוליוס	לטינית				יוליוס		0	modern	1		H
-ניראל	נִירְאֵל	Nirel	ניר האל, שדה האל	עברית					טבע, אמונה	0	modern	1		H
+ניראל	נִירְאֵל	Nirel	ניר האל, שדה האל	עברית					טבע, אמונה	0	modern	0		H
 אילור	אִילוֹר	Ilor	שם חדש: אל ואור, אור האל	עברית					אור, אמונה	0	modern	1		L
 עתליה	עֲתַלְיָה	Atalya,Atalia	מלכת יהודה	תנ״ך	מלכים ב׳ י״א, א׳				מלכות, תנ״כי	0	classic	1		H
 מריאל	מָרְיָאֵל	Mariel	על שם מרים הנביאה. צורת חיבה של מריה, כלומר מרים	בינלאומי				מרים		0	modern	1		M
@@ -1089,7 +1089,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 ידיד	יְדִיד	Yedid	חבר, אהוב	תנ״ך					אהבה	1	modern	1		H
 שירת	שִׁירַת	Shirat	שירה	עברית					שמחה	0	modern	1		H
 סבינה	סַבִּינָה	Sabina	אישה משבט הסבינים, בלטינית	לטינית						0	modern	1		H
-בילה	בִּילָה	Bila	שם יידי, ממילה סלאבית שפירושה לבנה	יידיש		בילא				0	traditional	0		M
+בילה	בִּילָה	Bila	שם יידי, ממילה סלאבית שפירושה לבנה	יידיש		בילא				0	traditional	1		M
 ליבנת	לִיבְנַת	Livnat	צבע לבן; ״לבנת הספיר״	תנ״ך	שמות כ״ד, י׳				יופי	1	modern	1		H
 שנה	שָׁנָה	Shana	תקופה של שנים עשר חודשים; גם שם יידי: יפה	עברית; יידיש					יופי, תכונה	1	modern	1		L
 ערד	עֲרָד	Arad	עיר בנגב; מבני בנימין	תנ״ך	דברי הימים א׳ ח׳, ט״ו				תנ״כי	0	modern	1		H
