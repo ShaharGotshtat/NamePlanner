@@ -30,7 +30,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 לביא	לָבִיא	Lavi	אריה	תנ״ך					טבע, עוצמה	1	modern	1		H
 אלון	אַלּוֹן	Alon	עץ האלון	תנ״ך					טבע, עוצמה	1	classic	1	ט״ו בשבט	H
 נתנאל	נְתַנְאֵל	Netanel,Nethanel	אלוהים נתן	תנ״ך	במדבר א׳, ח׳				מתנה, אמונה, תנ״כי	0	traditional	1		H
-נריה	נֵרִיָּה	Neria,Neriya	אור האל	תנ״ך	ירמיהו ל״ב, י״ב				אור, אמונה, תנ״כי	0	classic	1		H
+נריה	נֵרִיָּה	Neria,Neriya	אור האל	תנ״ך	ירמיהו ל״ב, י״ב				אור, אמונה, תנ״כי	0	classic	0		H
 שילה	שִׁילֹה	Shilo,Shiloh	העיר בנחלת אפרים שבה עמד המשכן	תנ״ך	יהושע י״ח, א׳	שילו			תנ״כי	0	modern	1		M
 אמיתי	אֲמִיתַּי	Amitai,Amitay	מלשון אמת; אביו של יונה הנביא	תנ״ך	יונה א׳, א׳				אמונה, תנ״כי	0	classic	1		H
 שגיא	שַׂגִּיא	Sagi	גדול, נשגב	תנ״ך	איוב ל״ו, כ״ו				עוצמה, תכונה	1	classic	1		H
@@ -77,7 +77,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 נבו	נְבוֹ	Nevo	ההר שממנו ראה משה את הארץ	תנ״ך; טבע (הר)	דברים ל״ד, א׳				טבע, תנ״כי	0	modern	1		H
 כפיר	כְּפִיר	Kfir	גור אריה צעיר	תנ״ך; טבע (בעל חיים)	שופטים י״ד, ה׳				טבע, עוצמה	1	modern	0		H
 עזרא	עֶזְרָא	Ezra	עזרה, בארמית; עזרא הסופר שהעלה את גולי בבל	תנ״ך	עזרא ז׳, א׳				תנ״כי	0	traditional	1		H
-נמרוד	נִמְרוֹד	Nimrod	הצייד הגיבור בספר בראשית	תנ״ך	בראשית י׳, ח׳				עוצמה, תנ״כי	0	classic	1		H
+נמרוד	נִמְרוֹד	Nimrod	הצייד הגיבור בספר בראשית	תנ״ך	בראשית י׳, ח׳				עוצמה, תנ״כי	0	classic	0		H
 מייקל	מַייקֶל	Michael	מי כמו האל. הצורה האנגלית של מיכאל	אנגלית				מיכאל		0	modern	1		H
 אביגדור	אֲבִיגְדוֹר	Avigdor	לפי המדרש, אחד משמותיו של משה רבנו	מדרש						0	traditional	0		M
 ליהוא	לִיהוּא	Lihu	לי הוא, ה׳ שלי; שם קרוב לאליהוא, רעו של איוב	עברית					אמונה	0	modern	1		L
@@ -91,7 +91,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 אופיר	אוֹפִיר	Ofir,Ophir	ארץ הזהב בתנ״ך	תנ״ך	מלכים א׳ ט׳, כ״ח				תנ״כי	0	classic	1		H
 טל	טַל	Tal	טיפות המים שעל הצמחים בבוקר	תנ״ך; טבע (מזג אוויר)					טבע	1	classic	1	פסח (תפילת טל)	H
 רותם	רוֹתֶם	Rotem	שיח מדברי עם פרחים לבנים	תנ״ך; טבע (צמח)	מלכים א׳ י״ט, ד׳	רתם			טבע	1	modern	1		H
-ארבל	אַרְבֵּל	Arbel	ההר והצוק שמעל הכנרת	עברית; טבע (הר)					טבע	0	modern	1		H
+ארבל	אַרְבֵּל	Arbel	ההר והצוק שמעל הכנרת	עברית; טבע (הר)					טבע	0	modern	0		H
 זוהר	זוֹהַר	Zohar	אור, ברק והדר; גם שם ספר הקבלה	תנ״ך	דניאל י״ב, ג׳	זהר			אור	1	classic	1		H
 נטע	נֶטַע	Neta	שתיל, צמח שנשתל	תנ״ך; טבע (צמח)					טבע	1	modern	1	ט״ו בשבט	H
 עדן	עֵדֶן	Eden	גן עדן; עונג, עדינות ורכות	תנ״ך	בראשית ב׳, ח׳				תנ״כי	1	modern	1		H
@@ -143,7 +143,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 הילה	הִילָה	Hila	הילה של אור, זוהר סביב	עברית					אור	1	classic	1		H
 אוריה	אוּרִיָּה	Uriya,Oriya,Uria	אורי יה, ה׳ הוא האור שלי	תנ״ך	שמואל ב׳ י״א, ג׳				אור, אמונה, תנ״כי	0	modern	1		H
 רות	רוּת	Ruth,Rut	רות המואבייה, גיבורת מגילת רות	תנ״ך	רות א׳, ד׳				תנ״כי	0	classic	1	שבועות	H
-הראל	הַרְאֵל	Harel	הר האל; המזבח בבית המקדש	תנ״ך	יחזקאל מ״ג, ט״ו				אמונה	0	modern	1		H
+הראל	הַרְאֵל	Harel	הר האל; המזבח בבית המקדש	תנ״ך	יחזקאל מ״ג, ט״ו				אמונה	0	modern	0		H
 רועי	רוֹעִי	Roi,Roy,Roee	הרועה שלי; ״ה׳ רועי לא אחסר״	תנ״ך	תהלים כ״ג, א׳				אמונה	0	classic	1		H
 שקד	שָׁקֵד	Shaked	עץ השקדייה ופריו, הראשון לפרוח	תנ״ך; טבע (צמח)	ירמיהו א׳, י״א				טבע	1	modern	1	ט״ו בשבט	H
 מאיר	מֵאִיר	Meir	נותן אור; רבי מאיר בעל הנס	עברית; תלמוד					אור	1	traditional	1		H
@@ -255,7 +255,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 ליעד	לִיעַד	Liad	לי לעד, שלי לתמיד	עברית					אהבה	0	modern	1		H
 דניאלה	דָּנִיאֵלָה	Daniela,Daniella	האל הוא שופטי. הצורה הנקבית של דניאל	עברית; בינלאומי					אמונה	0	classic	1		H
 ליהי	לִיהִי	Lihi	היא שלי; לי יהיה	עברית					אהבה	0	modern	1		M
-מלאכי	מַלְאָכִי	Malachi,Malahi	השליח שלי; אחרון הנביאים	תנ״ך	מלאכי א׳, א׳				אמונה, תנ״כי	0	classic	1		H
+מלאכי	מַלְאָכִי	Malachi,Malahi	השליח שלי; אחרון הנביאים	תנ״ך	מלאכי א׳, א׳				אמונה, תנ״כי	0	classic	0		H
 אליאב	אֱלִיאָב	Eliav	האל הוא אבי; אחי דוד המלך	תנ״ך	שמואל א׳ ט״ז, ו׳				אמונה, תנ״כי	0	classic	1		H
 בתיה	בִּתְיָה	Batya,Batia	בתו של האל; בת פרעה שגידלה את משה, לפי המדרש	תנ״ך	דברי הימים א׳ ד׳, י״ח	בתיא			אמונה, תנ״כי	0	traditional	1		H
 בת שבע	בַּת שֶׁבַע	Bat Sheva,Bathsheba	אשת דוד המלך ואם שלמה	תנ״ך	שמואל ב׳ י״א, ג׳	בתשבע			תנ״כי	0	traditional	1		H
@@ -637,7 +637,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 חנניה	חֲנַנְיָה	Chananya,Hananya	חנן יה; מחבריו של דניאל	תנ״ך	דניאל א׳, ו׳				אמונה, תנ״כי	0	traditional	0		H
 סופי	סוֹפִי	Sophie,Sofi	חוכמה, ביוונית	יוונית; צרפתית					חוכמה	0	modern	1		H
 מנשה	מְנַשֶּׁה	Menashe	״כי נשני אלוהים״; בן יוסף	תנ״ך	בראשית מ״א, נ״א				תנ״כי	0	traditional	0		H
-רם	רָם	Ram	גבוה, נעלה	תנ״ך					עוצמה, תכונה	1	classic	1		H
+רם	רָם	Ram	גבוה, נעלה	תנ״ך					עוצמה, תכונה	1	classic	0		H
 שרי	שָׂרַי	Sarai	שמה הראשון של שרה אמנו	תנ״ך	בראשית י״א, כ״ט				מלכות, תנ״כי	0	classic	1		H
 מורי	מוֹרִי	Mori	המורה שלי	עברית					חוכמה	0	modern	1		H
 שרגא	שְׁרַגָּא	Shraga	נר, בארמית	ארמית					אור	0	traditional	0		H
@@ -906,7 +906,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 מיראל	מִירְאֵל	Mirel,Mirael	שם חדש; פירוש השם לא ודאי	עברית						0	modern	1		L
 נהר	נָהָר	Nahar	זרם מים גדול	תנ״ך; טבע (מים)					טבע	1	modern	1		H
 לוקה	לוּקָה	Luca	איש מחבל לוקניה שבאיטליה. צורה איטלקית של לוקאס	איטלקית; לטינית				לוקאס		0	modern	1		H
-דוריאן	דּוֹרְיָאן	Dorian	יווני, משבט הדורים	יוונית						0	modern	1		M
+דוריאן	דּוֹרְיָאן	Dorian	יווני, משבט הדורים	יוונית						0	modern	0		M
 קטרין	קָטְרִין	Katrin	טהורה. צורה של קתרינה	בינלאומי				קתרינה	תכונה	0	modern	1		M
 ליבה	לִיבָּה	Liba	אהובה, ביידיש	יידיש		ליבא	ליבא		אהבה	0	traditional	0		H
 לי-ים	לִי-יָם	Li-Yam,Liyam	הים שלי	עברית; טבע (מים)					טבע	0	modern	1		H
