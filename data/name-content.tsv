@@ -102,7 +102,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 אורי	אוּרִי	Uri,Ori	האור שלי; אבי בצלאל, בונה המשכן	תנ״ך	שמות ל״א, ב׳				אור, תנ״כי	0	classic	1		H
 אריאל	אֲרִיאֵל	Ariel	אריה של האל; כינוי לירושלים	תנ״ך	ישעיהו כ״ט, א׳				עוצמה, אמונה, תנ״כי, לאום	0	classic	1		H
 דוד	דָּוִד	David	אהוב, ידיד; דוד המלך	תנ״ך	שמואל א׳ ט״ז, י״ג				אהבה, מלכות, תנ״כי	0	traditional	1		H
-משה	מֹשֶׁה	Moshe,Moses	נמשה מן המים; משה רבנו	תנ״ך	שמות ב׳, י׳				תנ״כי	0	traditional	0	פסח	H
+משה	מֹשֶׁה	Moshe,Moses	נמשה מן המים; משה רבנו	תנ״ך	שמות ב׳, י׳				תנ״כי	0	traditional	1	פסח	H
 שרה	שָׂרָה	Sarah,Sara	נסיכה, גבירה; אשת אברהם אבינו	תנ״ך	בראשית י״ז, ט״ו				מלכות, תנ״כי	0	traditional	1		H
 עמית	עָמִית	Amit	חבר, רע	תנ״ך	ויקרא י״ט, ט״ו				אהבה	1	modern	1		H
 אברהם	אַבְרָהָם	Avraham,Abraham	אב המון גויים; אברהם אבינו	תנ״ך	בראשית י״ז, ה׳				תנ״כי, משפחה	0	traditional	1		H
@@ -368,7 +368,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 יעלה	יַעֲלָה	Yaala	נקבת היעל	תנ״ך; טבע (בעל חיים)	משלי ה׳, י״ט				טבע	1	modern	1		H
 בלומה	בְּלוּמָה	Bluma	פרח, ביידיש	יידיש					טבע, יופי	0	traditional	0		H
 דין	דִּין	Din	משפט וצדק	עברית					חוכמה	1	modern	1		H
-מיתר	מֵיתָר	Meitar	מיתר בכלי נגינה	תנ״ך					שמחה	1	modern	1		H
+מיתר	מֵיתָר	Meitar	מיתר בכלי נגינה	תנ״ך					שמחה	1	modern	0		H
 יניב	יָנִיב	Yaniv	ינוב, יצמיח פרי	תנ״ך	משלי י׳, ל״א				טבע	0	classic	1		H
 שירי	שִׁירִי	Shiri	השיר שלי	עברית					שמחה	0	modern	1		H
 אלינור	אֶלִינוֹר	Elinor,Eleanor	שם אירופי; בעברית: האל הוא האור שלי	בינלאומי					אור	0	modern	1		M
@@ -410,7 +410,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 אלכס	אָלֶכְּס	Alex	מגן בני האדם, ביוונית. קיצור של אלכסנדר ושל אלכסנדרה	יוונית				אלכסנדר, אלכסנדרה	עוצמה	0	modern	1		H
 יפה	יָפָה	Yafa	נאה, יפת מראה	תנ״ך					יופי, תכונה	1	traditional	1		H
 יקיר	יַקִּיר	Yakir	יקר, אהוב	תנ״ך	ירמיהו ל״א, י״ט				אהבה, תכונה	1	modern	1		H
-שירז	שִׁירָז	Shiraz	שיר רז, שיר סודי; גם שם של עיר בפרס	עברית; פרסית					שמחה	0	modern	1		M
+שירז	שִׁירָז	Shiraz	שיר רז, שיר סודי; גם שם של עיר בפרס	עברית; פרסית					שמחה	0	modern	0		M
 צור	צוּר	Tzur,Tsur	סלע; כינוי לאלוהים, ״צור ישראל״	תנ״ך; טבע (נוף)					עוצמה, טבע	1	modern	1		H
 טומי	טוֹמִי	Tommy	תאום, בארמית. קיצור אנגלי של תומאס	אנגלית				תומאס		0	modern	1		H
 אליענה	אֶלְיַעֲנָה	Elyaana	האל יענה לי	עברית		אליענא			אמונה	0	modern	0		M
@@ -740,7 +740,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 אלרום	אֶלְרוֹם	Elrom	האל רם	עברית					אמונה	0	modern	1		H
 לאל	לָאֵל	Lael,La'el	שייך לאל	תנ״ך	במדבר ג׳, כ״ד				אמונה, תנ״כי	0	modern	1		H
 לוריא	לוּרְיָא	Luria	על שם האר״י, רבי יצחק לוריא	עברית					חוכמה	0	traditional	0		M
-תרצה	תִּרְצָה	Tirtza,Tirza	רצויה; בת צלפחד ועיר קדומה	תנ״ך	במדבר כ״ז, א׳				יופי, תנ״כי, תכונה	0	classic	1		H
+תרצה	תִּרְצָה	Tirtza,Tirza	רצויה; בת צלפחד ועיר קדומה	תנ״ך	במדבר כ״ז, א׳				יופי, תנ״כי, תכונה	0	classic	0		H
 עיינה	עֵייְנָה	Eina	מעיין קטן	עברית; טבע (מים)					טבע	0	modern	1		M
 אילעאי	אִילְעַאי	Ilai,Ilay	רבי אלעאי, תנא במשנה	תלמוד		עילאי	עילאי		חוכמה	0	modern	1		M
 פולינה	פּוֹלִינָה	Polina	קטנה, בלטינית. צורה רוסית של פאולינה	רוסית; לטינית				פאולינה		0	modern	1		H
@@ -881,7 +881,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 אנדריי	אַנְדְּרֵיי	Andrei	גבר, אמיץ, ביוונית	רוסית; יוונית					עוצמה, תכונה	0	modern	1		H
 חזקיהו	חִזְקִיָּהוּ	Chizkiyahu,Hizkiyahu	ה׳ יחזק; המלך חזקיהו	תנ״ך	מלכים ב׳ י״ח, א׳				עוצמה, אמונה, מלכות, תנ״כי	0	traditional	0		H
 תיאה	תֵּיאָה	Thea	אלה, ביוונית	יוונית						0	modern	1		M
-עז	עַז	Az	חזק	תנ״ך					עוצמה, תכונה	1	modern	1		H
+עז	עַז	Az	חזק	תנ״ך					עוצמה, תכונה	1	modern	0		H
 מבשרת	מְבַשֶּׂרֶת	Mevaseret	מביאה בשורה טובה	תנ״ך	ישעיהו מ׳, ט׳				שמחה	1	traditional	0		H
 סלין	סֶלִין	Celine	שמיים, מצרפתית	צרפתית; לטינית					טבע	0	modern	1		M
 עוזיאל	עוּזִּיאֵל	Uziel	עוזי הוא האל; בן קהת	תנ״ך	שמות ו׳, י״ח				עוצמה, אמונה, תנ״כי	0	modern	1		H
@@ -1024,7 +1024,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 דפני	דַּפְנִי	Dafni	עץ הדפנה, ביוונית	יוונית; טבע (צמח)					טבע	0	modern	1		H
 נתניאל	נְתַנְיָאֵל	Netaniel	האל נתן	עברית		נתנאל			מתנה, אמונה	0	modern	1		H
 שחק	שַׁחַק	Shachak,Shahak	שמיים, עננים	תנ״ך; טבע (מזג אוויר)					טבע	1	modern	1		H
-תדהר	תִּדְהָר	Tidhar	עץ מעצי לבנון	תנ״ך; טבע (צמח)	ישעיהו מ״א, י״ט				טבע	1	modern	1		H
+תדהר	תִּדְהָר	Tidhar	עץ מעצי לבנון	תנ״ך; טבע (צמח)	ישעיהו מ״א, י״ט				טבע	1	modern	0		H
 בן-ציון	בֶּן-צִיּוֹן	Ben-Tzion,Ben-Zion	בן של ציון, ירושלים	עברית					אמונה, לאום	0	traditional	0		H
 פרלה	פֶּרְלָה	Perla	פנינה	ספרדית					יופי	0	traditional	1		H
 ולדימיר	וְלָדִימִיר	Vladimir	שליט העולם, ברוסית	רוסית					מלכות	0	modern	0		H
@@ -1148,7 +1148,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 יורי	יוּרִי	Yuri	איכר. הצורה הרוסית של גאורגי	רוסית				גאורגי		0	modern	1		H
 יונס	יוֹנֶס	Yonas	הציפור יונה. הצורה של יונה בשפות אחרות	אמהרית; תנ״ך				יונה	שלום	0	modern	1		M
 צוריה	צוּרִיָּה	Tzuriya,Zuriya	צורי יה, הסלע שלי הוא האל	עברית					עוצמה, אמונה	0	modern	1		H
-לוריאן	לוֹרְיָאן	Lorian	שם חדש; פירוש השם לא ודאי	בינלאומי						0	modern	1		L
+לוריאן	לוֹרְיָאן	Lorian	שם חדש; פירוש השם לא ודאי	בינלאומי						0	modern	0		L
 קריסטינה	קְרִיסְטִינָה	Christina	על שם ישו, ביוונית	יוונית						0	modern	1		H
 רייזא	רֵייזָא	Raiza	ורד, ביידיש	יידיש		רייזל			טבע, יופי	0	traditional	0		M
 הענטשא	הֶענְטְשָׁא	Hentcha,Hencha	חן. צורה יידית של חנה	יידיש				חנה		0	traditional	0		L
