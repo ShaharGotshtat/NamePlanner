@@ -414,7 +414,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 צור	צוּר	Tzur,Tsur	סלע; כינוי לאלוהים, ״צור ישראל״	תנ״ך; טבע (נוף)					עוצמה, טבע	1	modern	1		H
 טומי	טוֹמִי	Tommy	תאום, בארמית. קיצור אנגלי של תומאס	אנגלית				תומאס		0	modern	1		H
 אליענה	אֶלְיַעֲנָה	Elyaana	האל יענה לי	עברית		אליענא			אמונה	0	modern	0		M
-פאר	פְּאֵר	Pe'er,Peer	הדר ויופי	תנ״ך	ישעיהו ס״א, ג׳				יופי	1	modern	1		H
+פאר	פְּאֵר	Pe'er,Peer	הדר ויופי	תנ״ך	ישעיהו ס״א, ג׳				יופי	1	modern	0		H
 זואי	זוֹאִי	Zoe,Zoey	חיים, ביוונית	יוונית					חיים	0	modern	1		H
 איימי	אֵיימִי	Amy	אהובה, מצרפתית	אנגלית; צרפתית					אהבה, תכונה	0	modern	1		H
 תמרה	תָּמָרָה	Tamara	עץ התמר. צורה בינלאומית של תמר	בינלאומי; תנ״ך; טבע (צמח)				תמר	טבע	0	classic	1		H
@@ -751,7 +751,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 חני	חַנִּי	Chani,Hani	חן. צורת חיבה של חנה	עברית				חנה	יופי	0	classic	0		H
 לילה	לַיְלָה	Laila	השעות שבין השקיעה לזריחה	תנ״ך					טבע	1	modern	1		H
 תמרי	תָּמָרִי	Tamari	התמר שלי	עברית; טבע (צמח)					טבע	0	modern	1		H
-מאירה	מְאִירָה	Meira	נותנת אור	עברית					אור	1	traditional	1		H
+מאירה	מְאִירָה	Meira	נותנת אור	עברית					אור	1	traditional	0		H
 מילכה	מִילְכָּה	Milka	בת הרן ואשת נחור; מלכה	תנ״ך	בראשית י״א, כ״ט	מלכה			מלכות, תנ״כי	0	traditional	0		H
 ערבה	עֲרָבָה	Arava	עץ הערבה, מארבעת המינים; גם: הערבה	תנ״ך; טבע (צמח)	ויקרא כ״ג, מ׳				טבע	1	modern	1	סוכות	H
 ענר	עָנֵר	Aner	מבעלי ברית אברהם	תנ״ך	בראשית י״ד, י״ג				תנ״כי	0	modern	1		H
@@ -801,7 +801,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 עלקא	עֶלְקָא	Elka,Elke	אלי שבועה. צורה יידית של אלישבע	יידיש				אלישבע		0	traditional	0		L
 לורי	לוֹרִי	Lori	שם אנגלי; דפנה, בלטינית	אנגלית					טבע	0	modern	1		M
 אריאן	אָרִיאָן	Arian	שם בינלאומי; בעברית מלשון אריה	בינלאומי					עוצמה	0	modern	1		M
-דמיטרי	דְּמִיטְרִי	Dmitri	שם רוסי, על שם האלה דמטר	רוסית; יוונית						0	modern	1		H
+דמיטרי	דְּמִיטְרִי	Dmitri	שם רוסי, על שם האלה דמטר	רוסית; יוונית						0	modern	0		H
 מייק	מַייק	Mike	מי כמו האל. קיצור אנגלי של מייקל, כלומר מיכאל	אנגלית				מיכאל		0	modern	1		H
 רייזי	רֵייזִי	Raizy	ורד קטן, ביידיש	יידיש					טבע, יופי	0	traditional	0		H
 קירה	קִירָה	Kira	שם רוסי ובינלאומי; גבירה, ביוונית	בינלאומי; יוונית					מלכות	0	modern	1		M
@@ -961,7 +961,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 יה-לי	יָה-לִי	Ya-Li,Yali	יה שלי	עברית		יהלי			אמונה	0	modern	1		H
 בוריס	בּוֹרִיס	Boris	שם רוסי, משם בולגרי עתיק; אולי: זאב	רוסית						0	modern	1		L
 אוסנת	אוֹסְנַת	Osnat	אשת יוסף	תנ״ך	בראשית מ״א, מ״ה	אסנת	אסנת		תנ״כי	0	classic	1		H
-אליחי	אֱלִיחַי	Elichai,Elihai	האל שלי חי	עברית					חיים, אמונה	0	modern	1		H
+אליחי	אֱלִיחַי	Elichai,Elihai	האל שלי חי	עברית					חיים, אמונה	0	modern	0		H
 שלם	שָׁלֵם	Shalem	תמים, מושלם; שמה הקדום של ירושלים	תנ״ך	בראשית י״ד, י״ח				שלום, תכונה, תנ״כי, לאום	1	modern	1		H
 מירן	מִירָן	Miran	שם חדש; פירוש השם לא ודאי	עברית						0	modern	1		L
 גומא	גּוֹמֶא	Gome,Goma	צמח מים; ״תיבת גומא״ של משה	תנ״ך; טבע (צמח)	שמות ב׳, ג׳				טבע	1	modern	1		M
