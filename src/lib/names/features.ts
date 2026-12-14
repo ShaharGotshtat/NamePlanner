@@ -20,9 +20,12 @@ export function normalizeHebrew(text: string): string {
 /** Spellings where "ai"/"ei" are two syllables, not a diphthong: Ya-ir, Me-ir, Ta-ir, Cha-im, Efra-im. */
 const HIATUS = [/^([^aeiou]h?[ae])(ira?)$/, /(a)(im)$/];
 
-/** Each vowel is a syllable, except closing diphthongs (Avigail, Itai) and a consonant y (Maya, Itay). */
+/** A final e after a doubled consonant is silent in English spellings: Anne, Belle, Michelle, Corinne. */
+const SILENT_E = /([^aeiou])\1e$/;
+
+/** Each vowel is a syllable, except closing diphthongs (Avigail, Itai), a consonant y (Maya, Itay) and a silent final e (Anne). */
 export function countSyllables(latin: string): number {
-  const split = HIATUS.reduce((text, re) => text.replace(re, "$1-$2"), latin.toLowerCase());
+  const split = HIATUS.reduce((text, re) => text.replace(re, "$1-$2"), latin.toLowerCase().replace(SILENT_E, "$1$1"));
   const nuclei = split.match(/[aeo]i(?![aeiou])|[aeiou]|(?<![aeiou])y(?![aeiou])/g);
   return Math.max(1, nuclei?.length ?? 1);
 }
