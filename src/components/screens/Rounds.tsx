@@ -268,9 +268,6 @@ export function Rounds() {
           </h1>
         </div>
       </div>
-      {roundNumber > 1 && state.profile?.notesSummary && (
-        <p className="mb-4 rounded-xl bg-lavender-soft px-3 py-2 text-xs">{state.profile.notesSummary}</p>
-      )}
 
       <div className="grid grid-cols-2 gap-2.5">
         {round.suggestions.map((x, i) => (
