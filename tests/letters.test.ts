@@ -104,22 +104,23 @@ describe("round size", () => {
     expect(roundSizeFor(pool, request({ babySex: "unknown" }))).toBe(6);
   });
 
-  it("spreads fewer than 18 names over the 3 rounds", () => {
+  it("shrinks the round when fewer than 18 names fit", () => {
     const req = request({ babySex: "unknown", profile: letters("starting", ["ס"]) });
     const count = rankCandidates(pool, req).length;
     expect(count).toBeLessThan(12);
-    expect(roundSizeFor(pool, req)).toBe(Math.ceil(count / 3));
-    expect(pickDiverse(rankCandidates(pool, req), "unknown", roundSizeFor(pool, req))).toHaveLength(Math.ceil(count / 3));
+    const size = count <= 6 ? count : Math.ceil(count / 3);
+    expect(roundSizeFor(pool, req)).toBe(size);
+    expect(pickDiverse(rankCandidates(pool, req), "unknown", roundSizeFor(pool, req))).toHaveLength(size);
   });
 
   it("counts only the rounds the names fill", () => {
     const fits = rankCandidates(pool, request({ babySex: "unknown" })).map((c) => c.entry);
     const plan = (count: number) => roundPlanFor(fits.slice(0, count), request({ babySex: "unknown" }));
     expect(plan(1)).toEqual({ size: 1, rounds: 1 });
-    expect(plan(2)).toEqual({ size: 1, rounds: 2 });
-    expect(plan(3)).toEqual({ size: 1, rounds: 3 });
-    expect(plan(4)).toEqual({ size: 2, rounds: 2 });
+    expect(plan(3)).toEqual({ size: 3, rounds: 1 });
+    expect(plan(6)).toEqual({ size: 6, rounds: 1 });
     expect(plan(7)).toEqual({ size: 3, rounds: 3 });
+    expect(plan(10)).toEqual({ size: 4, rounds: 3 });
     expect(plan(18)).toEqual({ size: 6, rounds: 3 });
   });
 
