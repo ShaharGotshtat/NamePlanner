@@ -8,6 +8,8 @@ import { closest, profileOf, profileOfText, type NameProfile } from "./similarit
 
 export interface MatchContext {
   siblings: NameProfile[];
+  /** The family surname, without niqqud and with final letters folded; empty when not given. */
+  surname: string;
   /** Codes of what the due date is linked to, and the chip's label naming them. */
   dueLinks: LinkCode[];
   dueLabel: string | null;
@@ -15,7 +17,7 @@ export interface MatchContext {
 }
 
 /** Siblings found in the name list are compared on everything we know about them, including style. */
-export function matchContext(req: Pick<RoundRequest, "family" | "dueDerived">, names: NameEntry[] = []): MatchContext {
+export function matchContext(req: Pick<RoundRequest, "family" | "surname" | "dueDerived">, names: NameEntry[] = []): MatchContext {
   const due = req.dueDerived;
   const profileOfName = (name: string) => {
     const entry = findByName(names, name);
@@ -23,6 +25,7 @@ export function matchContext(req: Pick<RoundRequest, "family" | "dueDerived">, n
   };
   return {
     siblings: req.family.filter((f) => f.relation === "sibling").map((f) => profileOfName(f.name)),
+    surname: hebrewLetters(req.surname),
     dueLinks: due ? linkCodes(due.links ?? [due.hebrewMonth, due.holiday, due.zodiac, due.season]) : [],
     dueLabel: due ? dueChipLabel(due) : null,
     dueHeadline: due ? dueHeadline(due) : null,
@@ -35,6 +38,15 @@ export function matchContext(req: Pick<RoundRequest, "family" | "dueDerived">, n
  */
 export const SHORT_MAX = 2;
 export const LONG_MIN = 3;
+
+const hebrewLetters = (text: string) => normalizeHebrew(text ?? "").replace(/[^א-ת]/g, "");
+
+/**
+ * The one rule of the surname chip that code checks: the name must not end with the letter the surname
+ * starts with, or the two run together (אריאל לוי sounds like "אריאלוי"). Everything else about the flow
+ * is judged by the round model.
+ */
+export const runsIntoSurname = (spelling: string, surname: string) => !!surname && hebrewLetters(spelling).at(-1) === surname[0];
 
 /** Similarity at which a name counts as being in the siblings' style. */
 export const SIBLING_MATCH = 0.67;
@@ -258,6 +270,11 @@ export function evaluate(entry: NameEntry, req: Pick<RoundRequest, "chips" | "pr
   let mustsMet = true;
   let wantsMet = 0;
   let wantsTotal = 0;
+  const texts = req.profile?.requirements ?? [];
+  const spelling = spellingFor(entry, texts);
+
+  // A filter at either level: a name that runs into the surname is never shown.
+  if (req.chips.flowsWithSurname && runsIntoSurname(spelling, ctx.surname)) mustsMet = false;
 
   for (const [id, level] of Object.entries(req.chips) as [ChipId, ChipLevel][]) {
     if (isModelChip(id)) continue;
@@ -277,8 +294,6 @@ export function evaluate(entry: NameEntry, req: Pick<RoundRequest, "chips" | "pr
     }
   }
 
-  const texts = req.profile?.requirements ?? [];
-  const spelling = spellingFor(entry, texts);
   for (const text of texts) {
     const check = checkText(text, entry, spelling);
     lines.push({ requirement: requirementLabel(text), ...check });

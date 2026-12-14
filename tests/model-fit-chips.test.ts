@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { MODEL_CANDIDATES, MODEL_CANDIDATES_FOR_FIT, modelCandidatesFor, rankCandidates, roundSizeFor } from "@/lib/engine/round";
+import { runsIntoSurname } from "@/lib/engine/requirements";
 import { names, request } from "./fixtures";
 
 vi.mock("@/lib/server/llm", () => ({ MODELS: { parse: "m", pick: "m" }, structuredCall: vi.fn() }));
@@ -12,13 +13,35 @@ const ids = (req: ReturnType<typeof request>) => rankCandidates(names, req).map(
 describe("sibling and surname chips in the code", () => {
   const base = { babySex: "girl" as const, family: siblings("אגם", "ים"), surname: "לוי" };
 
-  it("leave the ranking, the filters and the round size as if they were off", () => {
+  it("leave the ranking, the filters and the round size as if they were off, but for the surname's first letter", () => {
     const off = request(base);
+    const runsIn = new Set(names.filter((n) => runsIntoSurname(n.nameHe, "לוי")).map((n) => n.id));
     for (const level of ["want", "must"] as const) {
+      expect(ids(request({ ...base, chips: { fitsSiblings: level } }))).toEqual(ids(off));
       const on = request({ ...base, chips: { fitsSiblings: level, flowsWithSurname: level } });
-      expect(ids(on)).toEqual(ids(off));
-      expect(roundSizeFor(names, on)).toBe(roundSizeFor(names, off));
+      expect(ids(on)).toEqual(ids(off).filter((id) => !runsIn.has(id)));
     }
+    expect(roundSizeFor(names, request({ ...base, chips: { fitsSiblings: "must" } }))).toBe(roundSizeFor(names, off));
+  });
+
+  it("never show a name that ends with the surname's first letter, at either level", () => {
+    for (const level of ["want", "must"] as const) {
+      const shown = rankCandidates(names, request({ ...base, chips: { flowsWithSurname: level } })).map((c) => c.evaluation.spelling);
+      expect(shown.length).toBeGreaterThan(0);
+      expect(shown.filter((n) => runsIntoSurname(n, "לוי"))).toEqual([]);
+    }
+  });
+
+  it("fold final letters and ignore niqqud when comparing the letters", () => {
+    expect(runsIntoSurname("אריאל", "לוי")).toBe(true);
+    expect(runsIntoSurname("נעמן", "נחום")).toBe(true);
+    expect(runsIntoSurname("נוֹעָה", "הלוי")).toBe(true);
+    expect(runsIntoSurname("מאיה", "לוי")).toBe(false);
+    expect(runsIntoSurname("אריאל", "")).toBe(false);
+  });
+
+  it("do not filter by the surname when the chip is off", () => {
+    expect(ids(request(base))).toEqual(ids(request({ babySex: "girl", family: siblings("אגם", "ים") })));
   });
 
   it("add no line of their own to the card", () => {
