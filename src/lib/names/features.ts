@@ -20,9 +20,24 @@ export function normalizeHebrew(text: string): string {
 /** Spellings where "ai"/"ei" are two syllables, not a diphthong: Ya-ir, Me-ir, Ta-ir, Cha-im, Efra-im. */
 const HIATUS = [/^([^aeiou]h?[ae])(ira?)$/, /(a)(im)$/];
 
-/** Each vowel is a syllable, except closing diphthongs (Avigail, Itai) and a consonant y (Maya, Itay). */
-export function countSyllables(latin: string): number {
-  const split = HIATUS.reduce((text, re) => text.replace(re, "$1-$2"), latin.toLowerCase());
+/**
+ * A final e after a consonant is silent when the Hebrew spelling ends in a consonant too: Anne (אן), Mike (מייק),
+ * Nicole (ניקול). When the Hebrew ends in ה, א, ע or י the e is spoken: Moshe (משה), Pele (פלא), Alte (אלטע).
+ */
+const silentFinalE = (latin: string, nameHe: string) => /[^aeiouy]e$/.test(latin) && !/[אהעי]$/.test(normalizeHebrew(nameHe));
+
+/** "oi" is two syllables when the Hebrew has א or ע between the vowels: Ro-i (רועי, רואי), El-ro-i (אלרואי). */
+const splitsOi = (nameHe: string) => /ו[אע]/.test(normalizeHebrew(nameHe));
+
+/**
+ * Each vowel is a syllable, except closing diphthongs (Avigail, Itai), a consonant y (Maya, Itay) and a silent final e (Anne).
+ * The Hebrew spelling, when given, tells a silent e from a spoken one and a Ro-i from a Roy.
+ */
+export function countSyllables(latin: string, nameHe = ""): number {
+  let text = latin.toLowerCase();
+  if (nameHe && silentFinalE(text, nameHe)) text = text.slice(0, -1);
+  if (nameHe && splitsOi(nameHe)) text = text.replace(/oi/g, "o-i");
+  const split = HIATUS.reduce((t, re) => t.replace(re, "$1-$2"), text);
   const nuclei = split.match(/[aeo]i(?![aeiou])|[aeiou]|(?<![aeiou])y(?![aeiou])/g);
   return Math.max(1, nuclei?.length ?? 1);
 }
@@ -56,7 +71,7 @@ export function computeFeatures(nameHe: string, latin?: string): NameFeatures {
   const letters = normalizeHebrew(nameHe).replace(/[^א-ת]/g, "");
   return {
     letters: letters.length,
-    syllables: latin ? countSyllables(latin) : Math.ceil(letters.length / 2),
+    syllables: latin ? countSyllables(latin, nameHe) : Math.ceil(letters.length / 2),
     ending: letters.at(-1) ?? "",
     gutturals: (letters.match(/[חע]/g) ?? []).length,
     sound: soundHardness(nameHe, latin),
