@@ -1,5 +1,4 @@
-import { modelCandidatesFor, pickDiverse, rankCandidates, roundSizeFor, standardReason, toSuggestion } from "@/lib/engine/round";
-import { dueDateNotice } from "@/lib/engine/requirements";
+import { modelCandidatesFor, pickDiverse, rankCandidates, roundPlanFor, standardReason, toSuggestion } from "@/lib/engine/round";
 import { SERVER_ID } from "@/lib/analytics/events";
 import { pickWithModel } from "@/lib/server/ai";
 import { handler, readBody, readSession } from "@/lib/server/http";
@@ -15,7 +14,7 @@ export const POST = handler(async (request) => {
   const req = { ...body, profile: verifiedProfile(body.profile) };
   const names = await getNames();
   const ranked = rankCandidates(names, req);
-  const size = roundSizeFor(names, req);
+  const { size, rounds } = roundPlanFor(names, req);
 
   let reasons: Map<number, string> | null = null;
   if (ranked.length && canCallModel(session)) {
@@ -34,5 +33,5 @@ export const POST = handler(async (request) => {
     .catch((error) => log.error("Recording a round failed", error));
 
   const suggestions = chosen.map((c) => toSuggestion(c, reasons?.get(c.entry.id) ?? standardReason(c)));
-  return { body: { suggestions, notice: dueDateNotice(names, req) }, session };
+  return { body: { suggestions, rounds }, session };
 });

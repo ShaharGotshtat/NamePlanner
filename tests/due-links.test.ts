@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deriveFromDueDate } from "@/lib/due-date";
-import { dueDateFit, dueDateNotice, matchContext } from "@/lib/engine/requirements";
+import { dueDateFit, matchContext } from "@/lib/engine/requirements";
 import { dueChipLabel, linkCode } from "@/lib/links";
 import type { NameEntry } from "@/lib/types";
 import { byName, request } from "./fixtures";
@@ -38,11 +38,5 @@ describe("due date links", () => {
   it("still works with a due date saved before links were sent", () => {
     const { links: _, ...old } = deriveFromDueDate(pesachDate);
     expect(dueDateFit(withLinks(["פסח"]), matchContext(request({ dueDerived: old })))?.fit).toBe("met");
-  });
-
-  it("says plainly when few names fit the due date", () => {
-    const req = request({ dueDerived: deriveFromDueDate(pesachDate), chips: { dueDateLink: "want" } });
-    expect(dueDateNotice([withLinks(["פסח"]), withLinks([])], req)).toBe("יש לנו רק שם אחד שקשור לפסח או לאביב.");
-    expect(dueDateNotice([withLinks(["פסח"])], { ...req, chips: {} })).toBeNull();
   });
 });

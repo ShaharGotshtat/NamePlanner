@@ -119,20 +119,24 @@ export function rankCandidates(names: NameEntry[], req: RoundRequest): Candidate
 }
 
 /**
- * Names per round. When the Musts (chips and strict free-text wishes) leave fewer names than a
- * full search shows, they are spread over the rounds: 7 names make rounds of 3, 3 and 1.
- * Counted before anything was shown, so the size stays the same through the search.
+ * Names per round and rounds in the search. When the Musts (chips and strict free-text wishes) leave
+ * fewer names than a full search shows, they are spread over the rounds: 7 names make rounds of 3, 3
+ * and 1, and 2 names make 2 rounds of 1. Counted before anything was shown, so it stays the same
+ * through the search.
  */
-export function roundSizeFor(names: NameEntry[], req: RoundRequest): number {
+export function roundPlanFor(names: NameEntry[], req: RoundRequest): { size: number; rounds: number } {
   const isBlocked = blockedByName(req);
   const ctx = matchContext(req, names);
   let pool = 0;
   for (const n of names) {
     if (!fitsBabySex(n, req.babySex) || isBlocked(n) || !evaluate(n, req, ctx).mustsMet) continue;
-    if (++pool >= ROUND_SIZE * ROUNDS_PER_PASS) return ROUND_SIZE;
+    if (++pool >= ROUND_SIZE * ROUNDS_PER_PASS) return { size: ROUND_SIZE, rounds: ROUNDS_PER_PASS };
   }
-  return Math.max(1, Math.ceil(pool / ROUNDS_PER_PASS));
+  const size = Math.max(1, Math.ceil(pool / ROUNDS_PER_PASS));
+  return { size, rounds: Math.max(1, Math.ceil(pool / size)) };
 }
+
+export const roundSizeFor = (names: NameEntry[], req: RoundRequest): number => roundPlanFor(names, req).size;
 
 /** Unknown sex: one of each, plus slots open to any sex. */
 const SLOTS_FOR_UNKNOWN: (NameSex | null)[] = ["boy", "girl", "unisex", null, null, null];

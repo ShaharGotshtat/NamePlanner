@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { pickDiverse, rankCandidates, roundSizeFor, toSuggestion } from "@/lib/engine/round";
+import { pickDiverse, rankCandidates, roundPlanFor, roundSizeFor, toSuggestion } from "@/lib/engine/round";
 import { normalizeLetters } from "@/lib/engine/requirements";
 import { normalizeHebrew } from "@/lib/names/features";
 import type { NameEntry, ParsedProfile, TextRequirement } from "@/lib/types";
@@ -110,6 +110,17 @@ describe("round size", () => {
     expect(count).toBeLessThan(12);
     expect(roundSizeFor(pool, req)).toBe(Math.ceil(count / 3));
     expect(pickDiverse(rankCandidates(pool, req), "unknown", roundSizeFor(pool, req))).toHaveLength(Math.ceil(count / 3));
+  });
+
+  it("counts only the rounds the names fill", () => {
+    const fits = rankCandidates(pool, request({ babySex: "unknown" })).map((c) => c.entry);
+    const plan = (count: number) => roundPlanFor(fits.slice(0, count), request({ babySex: "unknown" }));
+    expect(plan(1)).toEqual({ size: 1, rounds: 1 });
+    expect(plan(2)).toEqual({ size: 1, rounds: 2 });
+    expect(plan(3)).toEqual({ size: 1, rounds: 3 });
+    expect(plan(4)).toEqual({ size: 2, rounds: 2 });
+    expect(plan(7)).toEqual({ size: 3, rounds: 3 });
+    expect(plan(18)).toEqual({ size: 6, rounds: 3 });
   });
 
   it("does not shrink as names get shown", () => {
