@@ -29,6 +29,13 @@ export function matchContext(req: Pick<RoundRequest, "family" | "dueDerived">, n
   };
 }
 
+/**
+ * Length is counted in syllables only, the way a name sounds, never in letters: a short wish takes 1-2
+ * syllables, the "לא קצר או ארוך מדיי" chip 2-3 and a long wish 3 or more. The bands overlap on purpose.
+ */
+export const SHORT_MAX = 2;
+export const LONG_MIN = 3;
+
 /** Similarity at which a name counts as being in the siblings' style. */
 export const SIBLING_MATCH = 0.67;
 
@@ -98,8 +105,8 @@ function checkChip(id: ChipId, entry: NameEntry, ctx: MatchContext): Check | nul
       return dueDateFit(entry, ctx);
     case "midLength": {
       const { syllables } = featuresOf(entry);
-      if (syllables < 2) return { fit: "not_met", detail: "שם קצר, הברה אחת" };
-      if (syllables > 3) return { fit: "not_met", detail: `שם ארוך, ${syllables} הברות` };
+      if (syllables < SHORT_MAX) return { fit: "not_met", detail: "שם קצר, הברה אחת" };
+      if (syllables > LONG_MIN) return { fit: "not_met", detail: `שם ארוך, ${syllables} הברות` };
       return { fit: "met", detail: `${syllables} הברות` };
     }
     case "fitsSiblings":
@@ -186,9 +193,7 @@ function matchesFacet(req: TextRequirement, entry: NameEntry, spelling: string):
     case "style":
       return req.values.includes(entry.tags.style);
     case "length":
-      return req.values.some((v) =>
-        v === "short" ? features.syllables <= 2 && features.letters <= 3 : features.syllables >= 3 || features.letters >= 5,
-      );
+      return req.values.some((v) => (v === "short" ? features.syllables <= SHORT_MAX : features.syllables >= LONG_MIN));
     case "starting":
     case "ending":
       return matchesLetters(req, spelling);
