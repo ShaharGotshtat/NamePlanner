@@ -1,5 +1,5 @@
 import type { BabySex, NameEntry, YearStat } from "@/lib/types";
-import { nameSex, NOT_RANKED, rankIn, rankListFor } from "./catalog";
+import { nameSex, NOT_RANKED, rankListFor, recentRank } from "./catalog";
 import { commonness, type Commonness } from "./commonness";
 
 /** The CBS hides any count under 5, so 0 means "fewer than 5", not "nobody". */
@@ -15,10 +15,10 @@ export interface NameHistory {
   latest: YearStat;
   /** False when the latest year's count is hidden (fewer than 5 babies). */
   counted: boolean;
-  /** False when no baby of the list's sex got the name in the latest year, so it has no place there. */
+  /** False when CBS recorded no baby of the list's sex with the name in those years, so it has no place there. */
   ranked: boolean;
   level: Commonness;
-  /** The latest year's place in the list of the baby's sex, or of the name's main sex. */
+  /** The place in the list of the baby's sex, or of the name's main sex, over the last few years together. */
   rank: number;
   /** Which list that is, as the card says it: "בבנים" or "בבנות". */
   rankList: string;
@@ -54,8 +54,8 @@ export function nameHistory(entry: NameEntry, babySex: BabySex = "unknown"): Nam
     latest,
     counted: latest.count > 0,
     level: commonness(entry, babySex),
-    rank: rankIn(latest, entry, babySex),
-    ranked: latest.count > 0 && rankIn(latest, entry, babySex) < NOT_RANKED,
+    rank: recentRank(entry, babySex),
+    ranked: recentRank(entry, babySex) < NOT_RANKED,
     rankList: rankListFor(entry, babySex) === "boy" ? "בבנים" : "בבנות",
     peak,
     decade: ratio >= 1.25 ? "up" : ratio <= 0.8 ? "down" : "steady",

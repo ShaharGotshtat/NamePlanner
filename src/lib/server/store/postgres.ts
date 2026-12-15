@@ -1,6 +1,6 @@
 import postgres from "postgres";
 import type { EventName, StoredEvent } from "@/lib/analytics/events";
-import type { NameEntry, Origin, StyleAxes, YearStat } from "@/lib/types";
+import type { NameEntry, Origin, RecentRanks, StyleAxes, YearStat } from "@/lib/types";
 import type { Report, ReportContext, ReportType, Store } from "./types";
 
 interface NameRow {
@@ -22,6 +22,8 @@ interface NameRow {
   stats: YearStat[];
   /** Undefined before the column exists, null for a name without scores. */
   style_axes?: StyleAxes | null;
+  /** Undefined before the column exists, null in rows saved before it. */
+  recent_ranks?: RecentRanks | null;
 }
 
 const toEntry = (r: NameRow): NameEntry => ({
@@ -40,6 +42,7 @@ const toEntry = (r: NameRow): NameEntry => ({
   tags: r.tags,
   stats: r.stats,
   styleAxes: r.style_axes ?? undefined,
+  recentRanks: r.recent_ranks ?? undefined,
 });
 
 export function postgresStore(url: string): Store {

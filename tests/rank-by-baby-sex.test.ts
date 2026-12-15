@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { NameEntry } from "@/lib/types";
-import { NOT_RANKED, rankIn, wasInTop } from "@/lib/names/catalog";
+import { NOT_RANKED, rankIn, recentRank, wasInTop } from "@/lib/names/catalog";
 import { commonness } from "@/lib/names/commonness";
 import { nameHistory } from "@/lib/names/history";
 import { checkText } from "@/lib/engine/requirements";
@@ -38,19 +38,30 @@ describe("ranks and commonness follow the baby's sex", () => {
 
   it("names the list on the card", () => {
     const noam = entry("נועם");
-    expect(nameHistory(noam, "girl")).toMatchObject({ rank: latest(noam).girlRank, rankList: "בבנות", ranked: true });
-    expect(nameHistory(noam, "boy")).toMatchObject({ rank: latest(noam).boyRank, rankList: "בבנים" });
+    expect(nameHistory(noam, "girl")).toMatchObject({ rank: noam.recentRanks!.girl, rankList: "בבנות", ranked: true });
+    expect(nameHistory(noam, "boy")).toMatchObject({ rank: noam.recentRanks!.boy, rankList: "בבנים" });
   });
 
   it("has no place in a list no baby of that sex got it in", () => {
     const girlsOnly = names.find((n) => latest(n).count > 0 && latest(n).boys === 0)!;
     expect(rankIn(latest(girlsOnly), girlsOnly, "boy")).toBe(NOT_RANKED);
-    expect(nameHistory(girlsOnly, "boy").ranked).toBe(false);
+    const noRecentBoys = names.find((n) => n.recentRanks!.girl && !n.recentRanks!.boy)!;
+    expect(recentRank(noRecentBoys, "boy")).toBe(NOT_RANKED);
+    expect(nameHistory(noRecentBoys, "boy").ranked).toBe(false);
+    expect(commonness(noRecentBoys, "boy")).toBe("veryRare");
+  });
+
+  it("ranks over the last three years together", () => {
+    const noam = entry("נועם");
+    expect(noam.recentRanks).toMatchObject({ from: 2022, to: 2024 });
+    expect(recentRank(noam, "boy")).toBe(noam.recentRanks!.boy);
+    const old = { ...noam, recentRanks: undefined };
+    expect(recentRank(old, "girl")).toBe(latest(noam).girlRank);
   });
 
   it("keeps the main-sex rank for rows saved before per-sex ranks", () => {
     const noam = entry("נועם");
-    const old = { ...noam, stats: noam.stats.map(({ boyRank: _b, girlRank: _g, ...s }) => s) };
+    const old = { ...noam, recentRanks: undefined, stats: noam.stats.map(({ boyRank: _b, girlRank: _g, ...s }) => s) };
     expect(rankIn(latest(old), old, "girl")).toBe(latest(noam).rank);
   });
 });

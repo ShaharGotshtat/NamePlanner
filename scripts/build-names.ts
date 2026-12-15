@@ -110,6 +110,21 @@ for (let year = 1949; year <= lastYear; year++) {
   }
 }
 
+/** Rank of each name within each sex by births in the last RECENT_YEARS years together. */
+const RECENT_YEARS = 3;
+const recentFrom = lastYear - RECENT_YEARS + 1;
+const recentRanks = new Map<string, number>();
+for (const sex of ["F", "M"] as const) {
+  const births = [...counts]
+    .map(([name, m]) => [name, [...m].filter(([y]) => y >= recentFrom).reduce((s, [, c]) => s + c[sex], 0)] as const)
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1]);
+  births.forEach(([name, n], i) => {
+    const rank = i > 0 && births[i - 1][1] === n ? recentRanks.get(`${sex}|${births[i - 1][0]}`)! : i + 1;
+    recentRanks.set(`${sex}|${name}`, rank);
+  });
+}
+
 const total = (m: Map<number, { F: number; M: number }>, sex: "F" | "M") =>
   [...m].filter(([y]) => y >= FROM_YEAR).reduce((s, [, c]) => s + c[sex], 0);
 
@@ -225,6 +240,12 @@ const names: NameEntry[] = chosen.map(({ name, m }, i) => {
       links: links([c.links, ...originals.map((o) => o.links)].join(",")),
     },
     stats,
+    recentRanks: {
+      from: recentFrom,
+      to: lastYear,
+      ...(recentRanks.has(`M|${name}`) ? { boy: recentRanks.get(`M|${name}`) } : {}),
+      ...(recentRanks.has(`F|${name}`) ? { girl: recentRanks.get(`F|${name}`) } : {}),
+    },
     ...(styles.has(name) ? { styleAxes: { era: eraOfYear(averageBirthYear(stats, birthsByYear)), ...styles.get(name)! } } : {}),
   };
 });

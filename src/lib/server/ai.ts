@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { BabySex, ChipId, FamilyName, NameEntry, NameNote, ParsedProfile, RoundRequest, TextRequirement } from "@/lib/types";
 import { chipLabel } from "@/lib/engine/chips";
 import { checkText, isLetterFacet, wantsNoUnisex, mergeRequirements, normalizeLetters, normalizeThemeRequirement } from "@/lib/engine/requirements";
-import { popularity, rankIn } from "@/lib/names/catalog";
+import { popularity, recentRank, recentYears } from "@/lib/names/catalog";
 import { commonness } from "@/lib/names/commonness";
 import { noPatternsFor, ROUND_SIZE, shortReason, type Candidate } from "@/lib/engine/round";
 import { MODELS, structuredCall } from "./llm";
@@ -83,7 +83,7 @@ function facetsOf(entry: NameEntry, babySex: BabySex): string {
 
 function describeNote(n: NameNote, entry: NameEntry, babySex: BabySex): string {
   const latest = entry.stats.at(-1);
-  const count = latest ? `${latest.count} babies in ${latest.year}, rank ${rankIn(latest, entry, babySex)}` : "no birth data";
+  const count = latest ? `${latest.count} babies in ${latest.year}, rank ${recentRank(entry, babySex)} in ${recentYears(entry)}` : "no birth data";
   return `- ${asData(entry.nameHe, 30)} | vote: ${VERDICT_WORDS[n.verdict]} | note: ${asData(n.note, 300)} | meaning: ${asData(entry.meaningHe ?? "", 80)} | ${count} | ${facetsOf(entry, babySex)}`;
 }
 
@@ -233,7 +233,7 @@ const roundOutput = z.object({
 function describeCandidate(c: Candidate, babySex: BabySex): string {
   const { latest, trend } = popularity(c.entry);
   const fits = c.evaluation.lines.map((l) => `${asData(l.requirement, 120)}: ${l.fit}`).join("; ");
-  return `id=${c.entry.id} | ${c.evaluation.spelling} | ${c.sex} | meaning: ${c.entry.meaningHe} | origin: ${c.entry.origin} | themes: ${c.entry.tags.meaningCategories.join(", ") || "none"} | style: ${c.entry.tags.style} | popularity: ${commonness(c.entry, babySex)} (rank ${rankIn(latest, c.entry, babySex)} in ${latest.year}, ${trend}) | ${fits || "no requirements"}`;
+  return `id=${c.entry.id} | ${c.evaluation.spelling} | ${c.sex} | meaning: ${c.entry.meaningHe} | origin: ${c.entry.origin} | themes: ${c.entry.tags.meaningCategories.join(", ") || "none"} | style: ${c.entry.tags.style} | popularity: ${commonness(c.entry, babySex)} (rank ${recentRank(c.entry, babySex)} in ${recentYears(c.entry)}, ${trend}) | ${fits || "no requirements"}`;
 }
 
 /**

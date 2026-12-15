@@ -77,7 +77,7 @@ export function NameDetails({ suggestion, className = "" }: { suggestion: Sugges
               <span className="rounded-full bg-lavender-dark px-2.5 py-0.5 text-xs font-semibold text-white">{COMMONNESS_LABELS[history.level]}</span>
               {history.counted ? (
                 <>
-                  <span>{history.ranked ? `מקום ${history.rank}` : "נדיר מאוד"}</span>
+                  <span>{history.ranked ? `מקום ${history.rank} בשנים האחרונות` : "נדיר מאוד"}</span>
                   <span aria-hidden className="text-ink-soft">
                     ·
                   </span>

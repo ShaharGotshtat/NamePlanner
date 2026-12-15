@@ -1,5 +1,5 @@
 import type { BabySex, ChipId, ChipLevel, ExplanationLine, Fit, NameEntry, RoundRequest, TextRequirement } from "@/lib/types";
-import { featuresOf, findByName, nameSex, rankIn, wasInTop } from "@/lib/names/catalog";
+import { featuresOf, findByName, nameSex, NOT_RANKED, recentRank, wasInTop } from "@/lib/names/catalog";
 import { normalizeHebrew } from "@/lib/names/features";
 import { commonness } from "@/lib/names/commonness";
 import { dueChipLabel, dueHeadline, linkCodes, linkLabel, type LinkCode } from "@/lib/links";
@@ -98,8 +98,8 @@ function checkChip(id: ChipId, entry: NameEntry, ctx: MatchContext): Check | nul
     case "clearMeaning":
       return fit(hasClearHebrewMeaning(entry), `משמעות: ${entry.meaningHe}`, hasHebrewSource(entry) ? "פירוש השם לא ודאי" : "המקור שלו אינו עברי");
     case "notTop20": {
-      const latest = entry.stats.at(-1)!;
-      return fit(!wasInTop(entry, 20, 2, ctx.babySex), `מקום ${rankIn(latest, entry, ctx.babySex)} ב-${latest.year}`, `היה בטופ 20 בשנתיים האחרונות`);
+      const rank = recentRank(entry, ctx.babySex);
+      return fit(!wasInTop(entry, 20, 2, ctx.babySex), rank < NOT_RANKED ? `מקום ${rank} בשנים האחרונות` : "נדיר מאוד", `היה בטופ 20 בשנתיים האחרונות`);
     }
     case "dueDateLink":
       return dueDateFit(entry, ctx);

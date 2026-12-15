@@ -96,7 +96,7 @@ export function PopularityDetails({ entry, babySex = "unknown", range, setRange,
 
       <dl className="grid grid-cols-3 gap-2 text-center">
         <Tile value={h.counted ? fmt(h.latest.count) : `פחות מ-${HIDDEN_BELOW}`} label={`תינוקות ב-${h.latest.year}`} />
-        <Tile value={h.ranked ? String(h.rank) : "—"} label={h.ranked ? `מקום ${h.rankList}` : "נדיר מאוד"} />
+        <Tile value={h.ranked ? String(h.rank) : "—"} label={h.ranked ? `מקום ${h.rankList} בשנים האחרונות` : "נדיר מאוד"} />
         <Tile value={String(h.peak.year)} label="שנת השיא" accent />
       </dl>
 
