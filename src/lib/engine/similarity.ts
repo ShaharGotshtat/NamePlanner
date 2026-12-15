@@ -23,6 +23,15 @@ const STYLE_AXES: (keyof StyleAxes)[] = ["era", "reach", "religious"];
 const THEME_WEIGHT = 2;
 
 /**
+ * The themes compared for closeness. תנ״כי counts only when it is the name's only theme: many names
+ * are biblical, so the tag says little about style next to a name's other themes.
+ */
+export function comparedThemes(entry: NameEntry): string[] {
+  const themes = entry.tags.meaningCategories;
+  return themes.length === 1 ? [...themes] : themes.filter((t) => t !== "biblical");
+}
+
+/**
  * 0 to 1: how alike two names are by length, sound, origin, meaning, popularity and style: a weighted
  * average of items that each score 0 to 1. Every item weighs 1 except shared themes, which weigh 2.
  * When both names have style scores, their three axes replace the coarse style tag.
@@ -35,7 +44,8 @@ export function similarity(a: NameProfile, b: NameProfile): number {
     [closeness(a.features.sound, b.features.sound), 1],
   ];
   if (a.entry && b.entry) {
-    const sharedMeaning = a.entry.tags.meaningCategories.some((c) => b.entry!.tags.meaningCategories.includes(c));
+    const themesB = comparedThemes(b.entry);
+    const sharedMeaning = comparedThemes(a.entry).some((c) => themesB.includes(c));
     items.push(
       [a.entry.origin === b.entry.origin ? 1 : 0, 1],
       [sharedMeaning ? 1 : 0, THEME_WEIGHT],
