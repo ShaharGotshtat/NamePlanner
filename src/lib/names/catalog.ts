@@ -30,8 +30,38 @@ export function popularity(entry: NameEntry): Popularity {
   return { latest, trend };
 }
 
-export function wasInTop(entry: NameEntry, top: number, lastYears: number): boolean {
-  return entry.stats.slice(-lastYears).some((s) => s.rank <= top);
+/** Rank of a name that no baby of that sex got in a year. */
+export const NOT_RANKED = 9999;
+
+/**
+ * The CBS list a name is ranked in: the baby's sex when it is known, so a girl's parents see where
+ * עומר stands among girls, otherwise the name's main sex.
+ */
+export const rankListFor = (entry: NameEntry, babySex: BabySex = "unknown"): "boy" | "girl" =>
+  babySex !== "unknown" ? babySex : entry.sexRatio >= 0.5 ? "boy" : "girl";
+
+/** The name's place in that list in one year. Rows saved before per-sex ranks have only the main sex's. */
+export function rankIn(stat: YearStat, entry: NameEntry, babySex: BabySex = "unknown"): number {
+  if (stat.boyRank === undefined && stat.girlRank === undefined) return stat.rank;
+  return (rankListFor(entry, babySex) === "boy" ? stat.boyRank : stat.girlRank) ?? NOT_RANKED;
+}
+
+/**
+ * The rank parents see, and that commonness uses: the name's place in the list of the baby's sex
+ * (see rankListFor) over the last few years together. Rows saved before recent ranks fall back to
+ * the latest year.
+ */
+export function recentRank(entry: NameEntry, babySex: BabySex = "unknown"): number {
+  if (!entry.recentRanks) return rankIn(entry.stats.at(-1)!, entry, babySex);
+  return entry.recentRanks[rankListFor(entry, babySex)] ?? NOT_RANKED;
+}
+
+/** The years behind recentRank, as the model reads them ("2022-2024"). */
+export const recentYears = (entry: NameEntry) =>
+  entry.recentRanks ? `${entry.recentRanks.from}-${entry.recentRanks.to}` : String(entry.stats.at(-1)!.year);
+
+export function wasInTop(entry: NameEntry, top: number, lastYears: number, babySex: BabySex = "unknown"): boolean {
+  return entry.stats.slice(-lastYears).some((s) => rankIn(s, entry, babySex) <= top);
 }
 
 const featureCache = new Map<number, NameFeatures>();

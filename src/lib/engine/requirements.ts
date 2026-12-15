@@ -1,5 +1,5 @@
-import type { ChipId, ChipLevel, ExplanationLine, Fit, NameEntry, RoundRequest, TextRequirement } from "@/lib/types";
-import { featuresOf, findByName, nameSex, wasInTop } from "@/lib/names/catalog";
+import type { BabySex, ChipId, ChipLevel, ExplanationLine, Fit, NameEntry, RoundRequest, TextRequirement } from "@/lib/types";
+import { featuresOf, findByName, nameSex, NOT_RANKED, recentRank, wasInTop } from "@/lib/names/catalog";
 import { normalizeHebrew } from "@/lib/names/features";
 import { commonness } from "@/lib/names/commonness";
 import { dueChipLabel, dueHeadline, linkCodes, linkLabel, type LinkCode } from "@/lib/links";
@@ -14,10 +14,15 @@ export interface MatchContext {
   dueLinks: LinkCode[];
   dueLabel: string | null;
   dueHeadline: string | null;
+  /** Ranks and commonness come from the list of the baby's sex (see rankListFor). */
+  babySex: BabySex;
 }
 
 /** Siblings found in the name list are compared on everything we know about them, including style. */
-export function matchContext(req: Pick<RoundRequest, "family" | "surname" | "dueDerived">, names: NameEntry[] = []): MatchContext {
+export function matchContext(
+  req: Pick<RoundRequest, "family" | "surname" | "dueDerived"> & Partial<Pick<RoundRequest, "babySex">>,
+  names: NameEntry[] = [],
+): MatchContext {
   const due = req.dueDerived;
   const profileOfName = (name: string) => {
     const entry = findByName(names, name);
@@ -29,6 +34,7 @@ export function matchContext(req: Pick<RoundRequest, "family" | "surname" | "due
     dueLinks: due ? linkCodes(due.links ?? [due.hebrewMonth, due.holiday, due.zodiac, due.season]) : [],
     dueLabel: due ? dueChipLabel(due) : null,
     dueHeadline: due ? dueHeadline(due) : null,
+    babySex: req.babySex ?? "unknown",
   };
 }
 
@@ -77,24 +83,6 @@ export function dueDateFit(entry: NameEntry, ctx: MatchContext): Check | null {
   return { fit: "not_met", detail: "אין לו קשר לתאריך הלידה" };
 }
 
-/** Below this many names linked to the due date, the parent is told the pool is small. */
-export const FEW_DUE_NAMES = 15;
-
-/** Says plainly when few names in the pool meet the due date wish, for example "יש לנו רק 8 שמות שקשורים לפסח". */
-export function dueDateNotice(names: NameEntry[], req: Pick<RoundRequest, "babySex" | "chips" | "dueDerived">): string | null {
-  const due = req.dueDerived;
-  if (!req.chips.dueDateLink || !due) return null;
-  // Counts only what the message names (the holiday or month, and the season), among names for this baby's sex.
-  const named = linkCodes([due.holiday ?? due.hebrewMonth, due.season]);
-  const otherSex = req.babySex === "girl" ? "boy" : req.babySex === "boy" ? "girl" : null;
-  const count = names.filter((n) => nameSex(n) !== otherSex && linkCodes(n.tags.links).some((c) => named.includes(c))).length;
-  if (count >= FEW_DUE_NAMES) return null;
-  const to = `ל${dueHeadline(due)} או ל${due.season}`;
-  if (count === 0) return `אין לנו עדיין שמות שקשורים ${to}.`;
-  if (count === 1) return `יש לנו רק שם אחד שקשור ${to}.`;
-  return `יש לנו רק ${count} שמות שקשורים ${to}.`;
-}
-
 /** Chips where a partial fit earns nothing: a name linked to another holiday does not answer the wish. */
 const NO_PARTIAL_CREDIT: ChipId[] = ["dueDateLink"];
 
@@ -110,8 +98,8 @@ function checkChip(id: ChipId, entry: NameEntry, ctx: MatchContext): Check | nul
     case "clearMeaning":
       return fit(hasClearHebrewMeaning(entry), `משמעות: ${entry.meaningHe}`, hasHebrewSource(entry) ? "פירוש השם לא ודאי" : "המקור שלו אינו עברי");
     case "notTop20": {
-      const latest = entry.stats.at(-1)!;
-      return fit(!wasInTop(entry, 20, 2), `מקום ${latest.rank} ב-${latest.year}`, `היה בטופ 20 בשנתיים האחרונות`);
+      const rank = recentRank(entry, ctx.babySex);
+      return fit(!wasInTop(entry, 20, 2, ctx.babySex), rank < NOT_RANKED ? `מקום ${rank} בשנים האחרונות` : "נדיר מאוד", `היה בטופ 20 בשנתיים האחרונות`);
     }
     case "dueDateLink":
       return dueDateFit(entry, ctx);
@@ -129,8 +117,8 @@ function checkChip(id: ChipId, entry: NameEntry, ctx: MatchContext): Check | nul
 }
 
 /** A "rare" wish ("not too common") also takes very rare names. */
-function matchesPopularity(value: string, entry: NameEntry): boolean {
-  const level = commonness(entry);
+function matchesPopularity(value: string, entry: NameEntry, babySex: BabySex): boolean {
+  const level = commonness(entry, babySex);
   if (value === "common") return level === "common";
   if (value === "rare") return level !== "common";
   return level === "veryRare";
@@ -195,7 +183,7 @@ export function spellingFor(entry: NameEntry, requirements: TextRequirement[]): 
   return spellings.reduce((best, s) => (rank(s) > rank(best) ? s : best), entry.nameHe);
 }
 
-function matchesFacet(req: TextRequirement, entry: NameEntry, spelling: string): boolean {
+function matchesFacet(req: TextRequirement, entry: NameEntry, spelling: string, babySex: BabySex): boolean {
   const features = featuresOf(entry);
   switch (req.facet) {
     case "meaningCategory":
@@ -210,12 +198,14 @@ function matchesFacet(req: TextRequirement, entry: NameEntry, spelling: string):
     case "ending":
       return matchesLetters(req, spelling);
     case "popularity":
-      return req.values.some((v) => matchesPopularity(v, entry));
+      return req.values.some((v) => matchesPopularity(v, entry, babySex));
+    case "sex":
+      return req.values.includes(nameSex(entry));
   }
 }
 
-export function checkText(req: TextRequirement, entry: NameEntry, spelling = entry.nameHe): Check {
-  const matches = matchesFacet(req, entry, spelling);
+export function checkText(req: TextRequirement, entry: NameEntry, spelling = entry.nameHe, babySex: BabySex = "unknown"): Check {
+  const matches = matchesFacet(req, entry, spelling, babySex);
   const ok = req.kind === "want" ? matches : !matches;
   return { fit: ok ? "met" : "not_met", detail: ok ? "מתאים" : "לא מתאים לבקשה הזו" };
 }
@@ -265,6 +255,12 @@ export interface Evaluation {
   spelling: string;
 }
 
+const isUnisexOptOut = (r: TextRequirement) => r.facet === "sex" && r.kind === "avoid";
+
+/** The ללא שמות יוניסקס chip, or the same wish typed in the free text. */
+export const wantsNoUnisex = (req: Pick<RoundRequest, "chips" | "profile">) =>
+  !!req.chips.noUnisex || !!req.profile?.requirements.some(isUnisexOptOut);
+
 export function evaluate(entry: NameEntry, req: Pick<RoundRequest, "chips" | "profile">, ctx: MatchContext): Evaluation {
   const lines: ExplanationLine[] = [];
   let mustsMet = true;
@@ -295,7 +291,12 @@ export function evaluate(entry: NameEntry, req: Pick<RoundRequest, "chips" | "pr
   }
 
   for (const text of texts) {
-    const check = checkText(text, entry, spelling);
+    const check = checkText(text, entry, spelling, ctx.babySex);
+    if (isUnisexOptOut(text)) {
+      // Works like the ללא שמות יוניסקס chip: always a filter, with no line on the card.
+      mustsMet &&= check.fit === "met";
+      continue;
+    }
     lines.push({ requirement: requirementLabel(text), ...check });
     if (text.level === "must") {
       // Too few names that pass means shorter rounds, never a name that misses the wish.
@@ -308,7 +309,7 @@ export function evaluate(entry: NameEntry, req: Pick<RoundRequest, "chips" | "pr
 
   // Taste inferred from the siblings, chip or not. The chip itself is judged by the round model.
   if (ctx.siblings.length) {
-    const match = closest(profileOf(entry), ctx.siblings);
+    const match = closest(profileOf(entry), ctx.siblings, ctx.babySex);
     if (match && match.score >= SIBLING_MATCH) {
       lines.push({ requirement: "הטעם של שמות האחים והאחיות", fit: "met", detail: `בסגנון של ${match.profile.name}` });
     }

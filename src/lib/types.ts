@@ -50,6 +50,13 @@ export interface YearStat {
   rank: number;
   /** Boys among `count`. Missing in rows saved before it was added. */
   boys?: number;
+  /**
+   * Place in the boys' and the girls' CBS lists, each counting only babies of that sex. Missing when no
+   * baby of that sex got the name that year, and in rows saved before they were added. `rank` is the
+   * place in the list of the name's main sex.
+   */
+  boyRank?: number;
+  girlRank?: number;
 }
 
 export interface NameEntry {
@@ -82,6 +89,20 @@ export interface NameEntry {
   stats: YearStat[];
   /** Missing until the scores are loaded; comparisons then fall back to the coarse style tag. */
   styleAxes?: StyleAxes;
+  /** Place among boys and among girls by births in the last few CBS years together. Missing in rows saved before it was added. */
+  recentRanks?: RecentRanks;
+}
+
+/**
+ * A name's place in the boys' and the girls' lists, counting births from `from` to `to` together,
+ * which is steadier than one year and less often hidden by the CBS (counts under 5). A sex is missing
+ * when CBS recorded no baby of that sex with the name in those years.
+ */
+export interface RecentRanks {
+  from: number;
+  to: number;
+  boy?: number;
+  girl?: number;
 }
 
 export type Relation = "sibling" | "cousin" | "parent" | "grandparent" | "other";
@@ -115,7 +136,8 @@ export interface DueDerived {
   links?: string[];
 }
 
-export type Facet = "meaningCategory" | "origin" | "style" | "length" | "starting" | "ending" | "popularity";
+/** "sex" takes only the value "unisex" with kind "avoid": a typed "no unisex names" works like the ללא שמות יוניסקס chip. */
+export type Facet = "meaningCategory" | "origin" | "style" | "length" | "starting" | "ending" | "popularity" | "sex";
 
 /** One free-text wish, parsed into something the ranking can check against the name data. */
 export interface TextRequirement {

@@ -1,4 +1,4 @@
-import type { NameEntry, StyleAxes } from "@/lib/types";
+import type { BabySex, NameEntry, StyleAxes } from "@/lib/types";
 import { featuresOf } from "@/lib/names/catalog";
 import { commonness } from "@/lib/names/commonness";
 import { computeFeatures, type NameFeatures } from "@/lib/names/features";
@@ -37,7 +37,7 @@ export function comparedThemes(entry: NameEntry): string[] {
  * When both names have style scores, their three axes replace the coarse style tag.
  * The last letter is not compared: a shared ending says little about how alike two names feel.
  */
-export function similarity(a: NameProfile, b: NameProfile): number {
+export function similarity(a: NameProfile, b: NameProfile, babySex: BabySex = "unknown"): number {
   const items: [score: number, weight: number][] = [
     [Math.abs(a.features.letters - b.features.letters) <= 1 ? 1 : 0, 1],
     [a.features.syllables === b.features.syllables ? 1 : 0, 1],
@@ -49,7 +49,7 @@ export function similarity(a: NameProfile, b: NameProfile): number {
     items.push(
       [a.entry.origin === b.entry.origin ? 1 : 0, 1],
       [sharedMeaning ? 1 : 0, THEME_WEIGHT],
-      [commonness(a.entry) === commonness(b.entry) ? 1 : 0, 1],
+      [commonness(a.entry, babySex) === commonness(b.entry, babySex) ? 1 : 0, 1],
     );
     const axesA = a.entry.styleAxes;
     const axesB = b.entry.styleAxes;
@@ -60,10 +60,10 @@ export function similarity(a: NameProfile, b: NameProfile): number {
   return items.reduce((sum, [s, w]) => sum + s * w, 0) / total;
 }
 
-export function closest(target: NameProfile, others: NameProfile[]): { profile: NameProfile; score: number } | null {
+export function closest(target: NameProfile, others: NameProfile[], babySex: BabySex = "unknown"): { profile: NameProfile; score: number } | null {
   let best: { profile: NameProfile; score: number } | null = null;
   for (const other of others) {
-    const score = similarity(target, other);
+    const score = similarity(target, other, babySex);
     if (!best || score > best.score) best = { profile: other, score };
   }
   return best;

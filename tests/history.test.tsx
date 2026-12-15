@@ -106,7 +106,7 @@ describe("PopularityDetails", () => {
   it("tags a unisex name and gives its counts and rank list", () => {
     const html = render(named("כרמל"));
     expect(html).toContain("יוניסקס");
-    expect(html).toContain("בנות 63% (136)");
+    expect(html).toContain("בנות 65% (404)");
     expect(html).toContain("מקום בבנות");
     expect(html).toContain("226 בנות ב-2018");
     expect(historyLine(named("כרמל"))).toContain("ניתן לבנים ולבנות");
