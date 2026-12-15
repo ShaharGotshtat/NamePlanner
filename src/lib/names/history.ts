@@ -22,6 +22,11 @@ export interface NameHistory {
   rank: number;
   /** Which list that is, as the card says it: "בבנים" or "בבנות". */
   rankList: string;
+  /**
+   * When the baby's sex is known: babies of that sex who got the name in the years behind `rank`,
+   * so the count tile matches the rank beside it. Null when the sex is unknown.
+   */
+  recent: { count: number; label: string } | null;
   peak: YearStat;
   /** Latest year against ten years earlier: about the same is "steady". */
   decade: "up" | "down" | "steady";
@@ -44,6 +49,16 @@ function shareOf(stats: YearStat[]): SexShare | null {
   );
 }
 
+/** Babies of one sex in the recent-rank years (the last three when the row has no recent ranks). */
+function recentCount(entry: NameEntry, babySex: "boy" | "girl"): { count: number; label: string } | null {
+  const from = entry.recentRanks?.from ?? entry.stats.at(-1)!.year - 2;
+  const years = entry.stats.filter((s) => s.year >= from);
+  if (years.some((s) => s.boys === undefined)) return null;
+  const boys = years.reduce((sum, s) => sum + s.boys!, 0);
+  const count = babySex === "boy" ? boys : years.reduce((sum, s) => sum + s.count, 0) - boys;
+  return { count, label: `${babySex === "boy" ? "בנים" : "בנות"} בשנים האחרונות` };
+}
+
 export function nameHistory(entry: NameEntry, babySex: BabySex = "unknown"): NameHistory {
   const { stats } = entry;
   const latest = stats.at(-1)!;
@@ -57,6 +72,7 @@ export function nameHistory(entry: NameEntry, babySex: BabySex = "unknown"): Nam
     rank: recentRank(entry, babySex),
     ranked: recentRank(entry, babySex) < NOT_RANKED,
     rankList: rankListFor(entry, babySex) === "boy" ? "בבנים" : "בבנות",
+    recent: babySex === "unknown" ? null : recentCount(entry, babySex),
     peak,
     decade: ratio >= 1.25 ? "up" : ratio <= 0.8 ? "down" : "steady",
     latestShare: shareOf([latest]),

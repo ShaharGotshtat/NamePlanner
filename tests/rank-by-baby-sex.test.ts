@@ -51,6 +51,16 @@ describe("ranks and commonness follow the baby's sex", () => {
     expect(commonness(noRecentBoys, "boy")).toBe("veryRare");
   });
 
+  it("counts the babies of the baby's sex in the same years as the rank", () => {
+    const noam = entry("נועם");
+    const years = noam.stats.filter((s) => s.year >= 2022);
+    const boys = years.reduce((sum, s) => sum + s.boys!, 0);
+    const girls = years.reduce((sum, s) => sum + s.count, 0) - boys;
+    expect(nameHistory(noam, "girl").recent).toEqual({ count: girls, label: "בנות בשנים האחרונות" });
+    expect(nameHistory(noam, "boy").recent).toEqual({ count: boys, label: "בנים בשנים האחרונות" });
+    expect(nameHistory(noam).recent).toBeNull();
+  });
+
   it("ranks over the last three years together", () => {
     const noam = entry("נועם");
     expect(noam.recentRanks).toMatchObject({ from: 2022, to: 2024 });
