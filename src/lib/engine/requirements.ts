@@ -199,6 +199,8 @@ function matchesFacet(req: TextRequirement, entry: NameEntry, spelling: string, 
       return matchesLetters(req, spelling);
     case "popularity":
       return req.values.some((v) => matchesPopularity(v, entry, babySex));
+    case "sex":
+      return req.values.includes(nameSex(entry));
   }
 }
 
@@ -253,6 +255,12 @@ export interface Evaluation {
   spelling: string;
 }
 
+const isUnisexOptOut = (r: TextRequirement) => r.facet === "sex" && r.kind === "avoid";
+
+/** The ללא שמות יוניסקס chip, or the same wish typed in the free text. */
+export const wantsNoUnisex = (req: Pick<RoundRequest, "chips" | "profile">) =>
+  !!req.chips.noUnisex || !!req.profile?.requirements.some(isUnisexOptOut);
+
 export function evaluate(entry: NameEntry, req: Pick<RoundRequest, "chips" | "profile">, ctx: MatchContext): Evaluation {
   const lines: ExplanationLine[] = [];
   let mustsMet = true;
@@ -284,6 +292,11 @@ export function evaluate(entry: NameEntry, req: Pick<RoundRequest, "chips" | "pr
 
   for (const text of texts) {
     const check = checkText(text, entry, spelling, ctx.babySex);
+    if (isUnisexOptOut(text)) {
+      // Works like the ללא שמות יוניסקס chip: always a filter, with no line on the card.
+      mustsMet &&= check.fit === "met";
+      continue;
+    }
     lines.push({ requirement: requirementLabel(text), ...check });
     if (text.level === "must") {
       // Too few names that pass means shorter rounds, never a name that misses the wish.

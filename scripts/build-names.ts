@@ -10,6 +10,8 @@ const FROM_YEAR = 2000;
 const NOT_RANKED = 9999;
 /** Single words CBS lists that are really half of a double name (בת שבע, היא-לי, שר שלום). */
 const FRAGMENTS = new Set(["בת", "שבע", "היא", "שר"]);
+/** CBS spellings that the site shows under another spelling only, without listing the CBS one. */
+const SHOWN_AS: Record<string, string> = { ליבנת: "לבנת" };
 
 const CATEGORIES: Record<string, MeaningCategory> = {
   טבע: "nature",
@@ -75,8 +77,9 @@ const content = new Map(
 // CBS counts: year,sex,name,n for the Jewish sector, from the babynamesIL package.
 const counts = new Map<string, Map<number, { F: number; M: number }>>();
 for (const line of readFileSync("data/cbs/babynamesIL-jewish.csv", "utf8").trim().split("\n").slice(1)) {
-  const [year, sex, spelling, n] = line.split(",");
-  if (FRAGMENTS.has(spelling)) continue;
+  const [year, sex, cbsSpelling, n] = line.split(",");
+  if (FRAGMENTS.has(cbsSpelling)) continue;
+  const spelling = SHOWN_AS[cbsSpelling] ?? cbsSpelling;
   // Another spelling of the same name (לטם for לוטם) counts toward that name and gets no card of its own.
   const name = content.get(spelling)?.reading_of || spelling;
   const byYear = counts.get(name) ?? new Map();
