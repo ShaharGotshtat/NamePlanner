@@ -1,20 +1,29 @@
 import type { BabySex, NameEntry, NameSex, YearStat } from "@/lib/types";
 import { computeFeatures, normalizeHebrew, type NameFeatures } from "./features";
 
-const UNISEX_LOW = 0.1;
-const UNISEX_HIGH = 0.9;
+/** A name is offered for a sex when at least 10% of the babies who got it lately were of that sex. */
+const MIN_SHARE_TO_OFFER = 0.1;
+/** A name belongs to one sex, not unisex, when at least 75% of the babies who got it lately were of that sex. */
+const MIN_SHARE_OWN = 0.75;
 
 export function nameSex(entry: NameEntry): NameSex {
-  if (entry.sexRatio > UNISEX_HIGH) return "boy";
-  if (entry.sexRatio < UNISEX_LOW) return "girl";
+  if (entry.sexRatio >= MIN_SHARE_OWN) return "boy";
+  if (entry.sexRatio <= 1 - MIN_SHARE_OWN) return "girl";
   return "unisex";
 }
 
 export function fitsBabySex(entry: NameEntry, babySex: BabySex): boolean {
-  if (babySex === "boy") return entry.sexRatio >= UNISEX_LOW;
-  if (babySex === "girl") return entry.sexRatio <= UNISEX_HIGH;
+  if (babySex === "boy") return entry.sexRatio >= MIN_SHARE_TO_OFFER;
+  if (babySex === "girl") return entry.sexRatio <= 1 - MIN_SHARE_TO_OFFER;
   return true;
 }
+
+/**
+ * What the ללא שמות יוניסקס chip removes: for a known sex, every name that is not that sex's own
+ * (a boy keeps נועם, 82% boys, and loses עדי, 12% boys); for an unknown sex, the unisex names.
+ */
+export const isUnisexFor = (entry: NameEntry, babySex: BabySex): boolean =>
+  babySex === "unknown" ? nameSex(entry) === "unisex" : nameSex(entry) !== babySex;
 
 export type Trend = "rising" | "falling" | "steady";
 
