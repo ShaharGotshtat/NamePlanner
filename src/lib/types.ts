@@ -115,7 +115,8 @@ export interface DueDerived {
   links?: string[];
 }
 
-export type Facet = "meaningCategory" | "origin" | "style" | "length" | "starting" | "ending" | "popularity";
+/** "sex" takes only the value "unisex" with kind "avoid": a typed "no unisex names" works like the ללא שמות יוניסקס chip. */
+export type Facet = "meaningCategory" | "origin" | "style" | "length" | "starting" | "ending" | "popularity" | "sex";
 
 /** One free-text wish, parsed into something the ranking can check against the name data. */
 export interface TextRequirement {

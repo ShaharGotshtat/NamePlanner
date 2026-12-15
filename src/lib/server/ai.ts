@@ -2,14 +2,14 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { BabySex, ChipId, FamilyName, NameEntry, NameNote, ParsedProfile, RoundRequest, TextRequirement } from "@/lib/types";
 import { chipLabel } from "@/lib/engine/chips";
-import { checkText, isLetterFacet, mergeRequirements, normalizeLetters, normalizeThemeRequirement } from "@/lib/engine/requirements";
+import { checkText, isLetterFacet, wantsNoUnisex, mergeRequirements, normalizeLetters, normalizeThemeRequirement } from "@/lib/engine/requirements";
 import { popularity } from "@/lib/names/catalog";
 import { commonness } from "@/lib/names/commonness";
 import { noPatternsFor, ROUND_SIZE, shortReason, type Candidate } from "@/lib/engine/round";
 import { MODELS, structuredCall } from "./llm";
 import { log } from "./request-id";
 import { asData, asOutput, looksLikeName, OUR_PICK_SYSTEM, PREFERENCES_SYSTEM, ROUND_SYSTEM } from "./prompts";
-import { FACETS, LENGTHS, MEANING_CATEGORIES, ORIGINS, POPULARITY, STYLES } from "./schemas";
+import { FACETS, LENGTHS, MEANING_CATEGORIES, ORIGINS, POPULARITY, SEX_VALUES, STYLES } from "./schemas";
 
 const ALLOWED_VALUES: Record<TextRequirement["facet"], readonly string[] | null> = {
   meaningCategory: MEANING_CATEGORIES,
@@ -19,6 +19,7 @@ const ALLOWED_VALUES: Record<TextRequirement["facet"], readonly string[] | null>
   starting: null,
   ending: null,
   popularity: POPULARITY,
+  sex: SEX_VALUES,
 };
 
 const requirementOutput = z.object({
@@ -185,7 +186,7 @@ ${input.family.map((f) => asData(f.name, 60)).join(", ") || "(none)"}
   if (!output) return null;
   if (output.flagged) return { flagged: true };
 
-  const cleaned = output.requirements.map(normalizeThemeRequirement).flatMap((r) => {
+  const cleaned = output.requirements.map(normalizeThemeRequirement).map(asUnisexOptOut).flatMap((r) => {
     const { fromNotes: given, ...rest } = r;
     const allowed = ALLOWED_VALUES[r.facet];
     const values = isLetterFacet(r.facet)
@@ -233,6 +234,15 @@ function describeCandidate(c: Candidate): string {
   return `id=${c.entry.id} | ${c.evaluation.spelling} | ${c.sex} | meaning: ${c.entry.meaningHe} | origin: ${c.entry.origin} | themes: ${c.entry.tags.meaningCategories.join(", ") || "none"} | style: ${c.entry.tags.style} | popularity: ${commonness(c.entry)} (rank ${latest.rank} in ${latest.year}, ${trend}) | ${fits || "no requirements"}`;
 }
 
+/**
+ * A sex wish is only ever "no unisex names", and it is as strict as the chip whatever the wording.
+ * Asking for unisex names is not supported, so such a wish is dropped.
+ */
+function asUnisexOptOut<T extends { facet: TextRequirement["facet"]; kind: TextRequirement["kind"]; values: string[] }>(r: T): T {
+  if (r.facet !== "sex") return r;
+  return r.kind === "avoid" ? { ...r, level: "must", values: ["unisex"] } : { ...r, values: [] };
+}
+
 function sexInstruction(babySex: BabySex, noUnisex: boolean): string {
   if (babySex === "boy") return "The baby is a boy.";
   if (babySex === "girl") return "The baby is a girl.";
@@ -278,7 +288,7 @@ export async function pickWithModel(
   const chips = Object.entries(req.chips).map(([id, level]) => `${chipLabel(id as ChipId)} (${level})`);
   const surname = req.chips.flowsWithSurname && looksLikeName(req.surname) ? asData(req.surname, 60) : null;
   const fitTasks = modelFitTasks(req);
-  const prompt = `${sexInstruction(req.babySex, !!req.chips.noUnisex)}
+  const prompt = `${sexInstruction(req.babySex, wantsNoUnisex(req))}
 Pick ${size} names.
 
 Parent's chips: ${chips.join(", ") || "none"}
