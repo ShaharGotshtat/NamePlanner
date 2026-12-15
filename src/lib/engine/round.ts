@@ -67,8 +67,8 @@ function score(entry: NameEntry, req: RoundRequest, signals: Signals): Candidate
   if (!evaluation.mustsMet) return null;
 
   const self = profileOf(entry);
-  const near = (profiles: NameProfile[]) => closest(self, profiles)?.score ?? 0;
-  const liked = closest(self, signals.byVerdict.interesting);
+  const near = (profiles: NameProfile[]) => closest(self, profiles, req.babySex)?.score ?? 0;
+  const liked = closest(self, signals.byVerdict.interesting, req.babySex);
   const value =
     evaluation.wantsMet * WEIGHTS.want +
     near(signals.byVerdict.interesting) * WEIGHTS.interesting +
@@ -156,7 +156,7 @@ export function pickDiverse(candidates: Candidate[], babySex: RoundRequest["baby
     const firstOfSex = slot && !inSlot.length ? candidates.find((c) => c.sex === slot && !picked.includes(c)) : undefined;
     const choices = inSlot.length ? inSlot : firstOfSex ? [firstOfSex] : pool;
     const adjusted = (c: Candidate) =>
-      c.score - WEIGHTS.diversity * Math.max(0, ...picked.map((p) => similarity(profileOf(c.entry), profileOf(p.entry))));
+      c.score - WEIGHTS.diversity * Math.max(0, ...picked.map((p) => similarity(profileOf(c.entry), profileOf(p.entry), babySex)));
     const best = choices.reduce<Candidate | null>((top, c) => (!top || adjusted(c) > adjusted(top) ? c : top), null);
     if (best) picked.push(best);
   }

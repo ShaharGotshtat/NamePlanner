@@ -296,7 +296,7 @@ export function evaluate(entry: NameEntry, req: Pick<RoundRequest, "chips" | "pr
 
   // Taste inferred from the siblings, chip or not. The chip itself is judged by the round model.
   if (ctx.siblings.length) {
-    const match = closest(profileOf(entry), ctx.siblings);
+    const match = closest(profileOf(entry), ctx.siblings, ctx.babySex);
     if (match && match.score >= SIBLING_MATCH) {
       lines.push({ requirement: "הטעם של שמות האחים והאחיות", fit: "met", detail: `בסגנון של ${match.profile.name}` });
     }
