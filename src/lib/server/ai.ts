@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { BabySex, ChipId, FamilyName, NameEntry, NameNote, ParsedProfile, RoundRequest, TextRequirement } from "@/lib/types";
 import { chipLabel } from "@/lib/engine/chips";
 import { checkText, isLetterFacet, wantsNoUnisex, mergeRequirements, normalizeLetters, normalizeThemeRequirement } from "@/lib/engine/requirements";
-import { popularity } from "@/lib/names/catalog";
+import { popularity, recentRank, recentYears } from "@/lib/names/catalog";
 import { commonness } from "@/lib/names/commonness";
 import { noPatternsFor, ROUND_SIZE, shortReason, type Candidate } from "@/lib/engine/round";
 import { MODELS, structuredCall } from "./llm";
@@ -62,6 +62,8 @@ export interface PreferencesInput {
   family: FamilyName[];
   /** The profile from the last check, already verified. Its reading of earlier notes is kept as it was. */
   previous?: ParsedProfile | null;
+  /** Ranks and commonness of noted names come from the list of the baby's sex. */
+  babySex?: BabySex;
 }
 
 export type PreferencesResult = { flagged: true } | { flagged: false; profile: ParsedProfile };
@@ -70,19 +72,19 @@ const VERDICT_WORDS: Record<NameNote["verdict"], string> = { no: "No", unsure: "
 /** The facet values a note can lead to, checked on the noted name, so the model maps a note only to facts the name has. */
 const NOTE_FACETS = ["meaningCategory", "origin", "style", "length", "popularity"] as const;
 
-function facetsOf(entry: NameEntry): string {
+function facetsOf(entry: NameEntry, babySex: BabySex): string {
   return NOTE_FACETS.map((facet) => {
     const values = (ALLOWED_VALUES[facet] ?? []).filter(
-      (value) => checkText({ id: "", label: "", kind: "want", facet, values: [value] }, entry).fit === "met",
+      (value) => checkText({ id: "", label: "", kind: "want", facet, values: [value] }, entry, entry.nameHe, babySex).fit === "met",
     );
     return `${facet}=${values.join("/") || "none"}`;
   }).join(", ");
 }
 
-function describeNote(n: NameNote, entry: NameEntry): string {
+function describeNote(n: NameNote, entry: NameEntry, babySex: BabySex): string {
   const latest = entry.stats.at(-1);
-  const count = latest ? `${latest.count} babies in ${latest.year}, rank ${latest.rank}` : "no birth data";
-  return `- ${asData(entry.nameHe, 30)} | vote: ${VERDICT_WORDS[n.verdict]} | note: ${asData(n.note, 300)} | meaning: ${asData(entry.meaningHe ?? "", 80)} | ${count} | ${facetsOf(entry)}`;
+  const count = latest ? `${latest.count} babies in ${latest.year}, rank ${recentRank(entry, babySex)} in ${recentYears(entry)}` : "no birth data";
+  return `- ${asData(entry.nameHe, 30)} | vote: ${VERDICT_WORDS[n.verdict]} | note: ${asData(n.note, 300)} | meaning: ${asData(entry.meaningHe ?? "", 80)} | ${count} | ${facetsOf(entry, babySex)}`;
 }
 
 /** A short id for a note as it was read: the same name, vote and text give the same key. */
@@ -143,7 +145,7 @@ export async function parsePreferences(input: PreferencesInput, names: NameEntry
   const notesOnly =
     !!input.previous && input.previous.wishesRead === wishes && notes.length > 0 && (!!earlier || !input.previous.notesRead?.length);
   const isOld = (n: NoteOnName) => !!earlier?.oldNames.has(n.entry.nameHe);
-  const list = (items: NoteOnName[]) => items.map(({ note, entry }) => describeNote(note, entry)).join("\n") || "(none)";
+  const list = (items: NoteOnName[]) => items.map(({ note, entry }) => describeNote(note, entry, input.babySex ?? "unknown")).join("\n") || "(none)";
 
   const notesSection = earlier
     ? `Notes on voted names already read (context only, their requirements are kept as they are):
@@ -228,10 +230,10 @@ const roundOutput = z.object({
   picks: z.array(z.object({ id: z.number().int(), reason: z.string() })),
 });
 
-function describeCandidate(c: Candidate): string {
+function describeCandidate(c: Candidate, babySex: BabySex): string {
   const { latest, trend } = popularity(c.entry);
   const fits = c.evaluation.lines.map((l) => `${asData(l.requirement, 120)}: ${l.fit}`).join("; ");
-  return `id=${c.entry.id} | ${c.evaluation.spelling} | ${c.sex} | meaning: ${c.entry.meaningHe} | origin: ${c.entry.origin} | themes: ${c.entry.tags.meaningCategories.join(", ") || "none"} | style: ${c.entry.tags.style} | popularity: ${commonness(c.entry)} (rank ${latest.rank} in ${latest.year}, ${trend}) | ${fits || "no requirements"}`;
+  return `id=${c.entry.id} | ${c.evaluation.spelling} | ${c.sex} | meaning: ${c.entry.meaningHe} | origin: ${c.entry.origin} | themes: ${c.entry.tags.meaningCategories.join(", ") || "none"} | style: ${c.entry.tags.style} | popularity: ${commonness(c.entry, babySex)} (rank ${recentRank(c.entry, babySex)} in ${recentYears(c.entry)}, ${trend}) | ${fits || "no requirements"}`;
 }
 
 /**
@@ -300,7 +302,7 @@ Verdicts so far: ${ratedNames.join(", ") || "none"}
 What the No names have in common, and no Interesting name has: ${patterns.join(", ") || "nothing yet"}
 
 Candidates, best first by our ranking:
-${candidates.map(describeCandidate).join("\n")}`;
+${candidates.map((c) => describeCandidate(c, req.babySex)).join("\n")}`;
 
   const output = await structuredCall({ model: MODELS.pick, system: ROUND_SYSTEM, prompt, schema: roundOutput, maxTokens: 4000 });
   if (!output) return null;
@@ -311,8 +313,8 @@ ${candidates.map(describeCandidate).join("\n")}`;
 
 const ourPickOutput = z.object({ reason: z.string() });
 
-export async function ourPickReason(c: Candidate): Promise<string | null> {
-  const prompt = `The name: ${describeCandidate(c)}
+export async function ourPickReason(c: Candidate, babySex: BabySex): Promise<string | null> {
+  const prompt = `The name: ${describeCandidate(c, babySex)}
 Biblical source: ${c.entry.biblicalRef ?? "none"}`;
   const output = await structuredCall({ model: MODELS.pick, system: OUR_PICK_SYSTEM, prompt, schema: ourPickOutput, maxTokens: 2000 });
   return output ? asOutput(output.reason, 500) : null;

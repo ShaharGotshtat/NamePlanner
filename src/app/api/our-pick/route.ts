@@ -15,7 +15,7 @@ export const POST = handler(async (request) => {
   let reason: string | null = null;
   if (canCallModel(session)) {
     session.calls++;
-    reason = await ourPickReason(pick);
+    reason = await ourPickReason(pick, req.babySex);
   }
   return { body: { suggestion: toSuggestion(pick, reason ?? longReason(pick)) }, session };
 });

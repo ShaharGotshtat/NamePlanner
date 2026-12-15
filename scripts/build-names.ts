@@ -110,8 +110,41 @@ for (let year = 1949; year <= lastYear; year++) {
   }
 }
 
+/** Rank of each name within each sex by births in the last RECENT_YEARS years together. */
+const RECENT_YEARS = 3;
+const recentFrom = lastYear - RECENT_YEARS + 1;
+const recentRanks = new Map<string, number>();
+for (const sex of ["F", "M"] as const) {
+  const births = [...counts]
+    .map(([name, m]) => [name, [...m].filter(([y]) => y >= recentFrom).reduce((s, [, c]) => s + c[sex], 0)] as const)
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1]);
+  births.forEach(([name, n], i) => {
+    const rank = i > 0 && births[i - 1][1] === n ? recentRanks.get(`${sex}|${births[i - 1][0]}`)! : i + 1;
+    recentRanks.set(`${sex}|${name}`, rank);
+  });
+}
+
 const total = (m: Map<number, { F: number; M: number }>, sex: "F" | "M") =>
   [...m].filter(([y]) => y >= FROM_YEAR).reduce((s, [, c]) => s + c[sex], 0);
+
+/**
+ * Boys' share of births, from the most recent window with enough births: the last 5 years, else the
+ * last 10, else everything since FROM_YEAR. A name whose use changed lately (ליאם, שיר) is judged by
+ * today's use, and a name with few recent births is not flipped by a handful of babies.
+ */
+const SEX_WINDOWS = [5, 10] as const;
+const MIN_WINDOW_BIRTHS = 50;
+function recentSexRatio(m: Map<number, { F: number; M: number }>): number {
+  for (const years of SEX_WINDOWS) {
+    const inWindow = [...m].filter(([y]) => y > lastYear - years).map(([, c]) => c);
+    const boys = inWindow.reduce((s, c) => s + c.M, 0);
+    const births = inWindow.reduce((s, c) => s + c.F + c.M, 0);
+    if (births >= MIN_WINDOW_BIRTHS) return boys / births;
+  }
+  const boys = total(m, "M");
+  return boys / (boys + total(m, "F"));
+}
 
 const chosen = [...counts]
   .map(([name, m]) => ({ name, m, girls: total(m, "F"), boys: total(m, "M") }))
@@ -158,16 +191,25 @@ const originalsOf = (c: Record<string, string>) =>
     return row ? [row.reading_of ? content.get(row.reading_of) ?? row : row] : [];
   });
 
-const names: NameEntry[] = chosen.map(({ name, m, girls, boys }, i) => {
+const names: NameEntry[] = chosen.map(({ name, m }, i) => {
   const c = content.get(name)!;
   const originals = originalsOf(c);
-  const sexRatio = boys / (girls + boys);
+  const sexRatio = recentSexRatio(m);
   const mainSex = sexRatio >= 0.5 ? "M" : "F";
   const firstYear = Math.min(...[...m.keys()]);
   const stats: YearStat[] = [];
   for (let year = firstYear; year <= lastYear; year++) {
     const cell = m.get(year) ?? { F: 0, M: 0 };
-    stats.push({ year, count: cell.F + cell.M, rank: ranks.get(`${year}|${mainSex}|${name}`) ?? NOT_RANKED, boys: cell.M });
+    const boyRank = ranks.get(`${year}|M|${name}`);
+    const girlRank = ranks.get(`${year}|F|${name}`);
+    stats.push({
+      year,
+      count: cell.F + cell.M,
+      rank: ranks.get(`${year}|${mainSex}|${name}`) ?? NOT_RANKED,
+      boys: cell.M,
+      ...(boyRank ? { boyRank } : {}),
+      ...(girlRank ? { girlRank } : {}),
+    });
   }
   const unknownTags = list(c.tags).filter((t) => !CATEGORIES[t]);
   if (unknownTags.length) throw new Error(`${name}: unknown tags ${unknownTags.join(", ")}`);
@@ -198,6 +240,12 @@ const names: NameEntry[] = chosen.map(({ name, m, girls, boys }, i) => {
       links: links([c.links, ...originals.map((o) => o.links)].join(",")),
     },
     stats,
+    recentRanks: {
+      from: recentFrom,
+      to: lastYear,
+      ...(recentRanks.has(`M|${name}`) ? { boy: recentRanks.get(`M|${name}`) } : {}),
+      ...(recentRanks.has(`F|${name}`) ? { girl: recentRanks.get(`F|${name}`) } : {}),
+    },
     ...(styles.has(name) ? { styleAxes: { era: eraOfYear(averageBirthYear(stats, birthsByYear)), ...styles.get(name)! } } : {}),
   };
 });

@@ -58,7 +58,7 @@ function signalsFor(names: NameEntry[], req: RoundRequest): Signals {
     const entry = findByName(names, n);
     return entry ? profileOf(entry) : profileOfText(n);
   });
-  const noPatterns = findNoPatterns(noEntries, interestingEntries);
+  const noPatterns = findNoPatterns(noEntries, interestingEntries, req.babySex);
   return { ctx: matchContext(req, names), byVerdict, references, noPatterns };
 }
 
@@ -67,15 +67,15 @@ function score(entry: NameEntry, req: RoundRequest, signals: Signals): Candidate
   if (!evaluation.mustsMet) return null;
 
   const self = profileOf(entry);
-  const near = (profiles: NameProfile[]) => closest(self, profiles)?.score ?? 0;
-  const liked = closest(self, signals.byVerdict.interesting);
+  const near = (profiles: NameProfile[]) => closest(self, profiles, req.babySex)?.score ?? 0;
+  const liked = closest(self, signals.byVerdict.interesting, req.babySex);
   const value =
     evaluation.wantsMet * WEIGHTS.want +
     near(signals.byVerdict.interesting) * WEIGHTS.interesting +
     near(signals.byVerdict.unsure) * WEIGHTS.unsure +
     near(signals.references) * WEIGHTS.reference +
     near(signals.ctx.siblings) * WEIGHTS.sibling +
-    Math.min(MAX_PATTERN_HITS, signals.noPatterns.filter((p) => matchesPattern(entry, p)).length) * WEIGHTS.noPattern;
+    Math.min(MAX_PATTERN_HITS, signals.noPatterns.filter((p) => matchesPattern(entry, p, req.babySex)).length) * WEIGHTS.noPattern;
 
   if (liked && liked.score >= LIKED_MATCH) {
     evaluation.lines.push({
@@ -156,7 +156,7 @@ export function pickDiverse(candidates: Candidate[], babySex: RoundRequest["baby
     const firstOfSex = slot && !inSlot.length ? candidates.find((c) => c.sex === slot && !picked.includes(c)) : undefined;
     const choices = inSlot.length ? inSlot : firstOfSex ? [firstOfSex] : pool;
     const adjusted = (c: Candidate) =>
-      c.score - WEIGHTS.diversity * Math.max(0, ...picked.map((p) => similarity(profileOf(c.entry), profileOf(p.entry))));
+      c.score - WEIGHTS.diversity * Math.max(0, ...picked.map((p) => similarity(profileOf(c.entry), profileOf(p.entry), babySex)));
     const best = choices.reduce<Candidate | null>((top, c) => (!top || adjusted(c) > adjusted(top) ? c : top), null);
     if (best) picked.push(best);
   }

@@ -1,4 +1,4 @@
-import type { NameEntry, StyleAxes } from "@/lib/types";
+import type { BabySex, NameEntry, StyleAxes } from "@/lib/types";
 import { featuresOf } from "@/lib/names/catalog";
 import { commonness } from "@/lib/names/commonness";
 import { computeFeatures, type NameFeatures } from "@/lib/names/features";
@@ -25,7 +25,7 @@ const STYLE_AXES: (keyof StyleAxes)[] = ["era", "reach", "religious"];
  * coarse style tag, so the feel of a name (era, reach abroad, religious or secular) weighs about
  * a third of the result.
  */
-export function similarity(a: NameProfile, b: NameProfile): number {
+export function similarity(a: NameProfile, b: NameProfile, babySex: BabySex = "unknown"): number {
   const scores = [
     Math.abs(a.features.letters - b.features.letters) <= 1 ? 1 : 0,
     a.features.syllables === b.features.syllables ? 1 : 0,
@@ -37,7 +37,7 @@ export function similarity(a: NameProfile, b: NameProfile): number {
     scores.push(
       a.entry.origin === b.entry.origin ? 1 : 0,
       sharedMeaning ? 1 : 0,
-      commonness(a.entry) === commonness(b.entry) ? 1 : 0,
+      commonness(a.entry, babySex) === commonness(b.entry, babySex) ? 1 : 0,
     );
     const axesA = a.entry.styleAxes;
     const axesB = b.entry.styleAxes;
@@ -47,10 +47,10 @@ export function similarity(a: NameProfile, b: NameProfile): number {
   return scores.reduce((sum, s) => sum + s, 0) / scores.length;
 }
 
-export function closest(target: NameProfile, others: NameProfile[]): { profile: NameProfile; score: number } | null {
+export function closest(target: NameProfile, others: NameProfile[], babySex: BabySex = "unknown"): { profile: NameProfile; score: number } | null {
   let best: { profile: NameProfile; score: number } | null = null;
   for (const other of others) {
-    const score = similarity(target, other);
+    const score = similarity(target, other, babySex);
     if (!best || score > best.score) best = { profile: other, score };
   }
   return best;
