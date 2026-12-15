@@ -31,6 +31,8 @@ export interface NameHistory {
   /** Latest year against ten years earlier: about the same is "steady". */
   decade: "up" | "down" | "steady";
   latestShare: SexShare | null;
+  /** Boys' share and counts in the recent-rank years (see recentRank), the period the sheet speaks about. */
+  recentShare: (SexShare & { boys: number; girls: number }) | null;
   allTimeShare: SexShare | null;
 }
 
@@ -59,6 +61,15 @@ function recentCount(entry: NameEntry, babySex: "boy" | "girl"): { count: number
   return { count, label: `${babySex === "boy" ? "בנים" : "בנות"} בשנים האחרונות` };
 }
 
+function recentShareOf(entry: NameEntry): NameHistory["recentShare"] {
+  const from = entry.recentRanks?.from ?? entry.stats.at(-1)!.year - 2;
+  const years = entry.stats.filter((s) => s.year >= from);
+  const s = shareOf(years);
+  if (!s) return null;
+  const boys = years.reduce((sum, y) => sum + y.boys!, 0);
+  return { ...s, boys, girls: years.reduce((sum, y) => sum + y.count, 0) - boys };
+}
+
 export function nameHistory(entry: NameEntry, babySex: BabySex = "unknown"): NameHistory {
   const { stats } = entry;
   const latest = stats.at(-1)!;
@@ -76,6 +87,7 @@ export function nameHistory(entry: NameEntry, babySex: BabySex = "unknown"): Nam
     peak,
     decade: ratio >= 1.25 ? "up" : ratio <= 0.8 ? "down" : "steady",
     latestShare: shareOf([latest]),
+    recentShare: recentShareOf(entry),
     allTimeShare: shareOf(stats),
   };
 }
@@ -85,10 +97,10 @@ const DECADE_WORDS = { up: "ויותר מאשר לפני עשור", down: "אב�
 
 /** One plain sentence about the name's popularity, said by the sun. */
 export function historyLine(entry: NameEntry, h: NameHistory = nameHistory(entry)): string {
-  if (h.counted && h.latestShare && nameSex(entry) === "unisex") {
-    const { boysPct, girlsPct } = h.latestShare;
+  if (h.recentShare && nameSex(entry) === "unisex") {
+    const { boysPct, girlsPct } = h.recentShare;
     const most = boysPct >= girlsPct ? `${boysPct}% מהתינוקות שקיבלו אותו היו בנים` : `${girlsPct}% מהתינוקות שקיבלו אותו היו בנות`;
-    return `השם ${entry.nameHe} ניתן לבנים ולבנות. ב-${h.latest.year}, ${most}.`;
+    return `השם ${entry.nameHe} ניתן לבנים ולבנות. בשנים האחרונות, ${most}.`;
   }
   if (!h.counted) return `השם ${entry.nameHe} כמעט לא ניתן היום. השיא שלו היה ב-${h.peak.year}.`;
   if (h.peak.year >= h.latest.year - 1) return `השם ${entry.nameHe} ${LEVEL_WORDS[h.level]} היום, והוא בשיא שלו.`;

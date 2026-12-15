@@ -185,10 +185,8 @@ export function PopularityDetails({ entry, babySex = "unknown", range, setRange,
             <h3 className="text-[15px] font-semibold">בנים או בנות?</h3>
             {nameSex(entry) === "unisex" && <span className="rounded-full bg-lavender-soft px-2.5 py-0.5 text-xs font-semibold text-lavender-dark">יוניסקס</span>}
           </div>
-          <div className="grid grid-cols-[4rem_1fr] items-center gap-x-2.5 gap-y-1.5 text-xs">
-            {h.counted && h.latestShare && (
-              <ShareRow label={`ב-${h.latest.year}`} share={h.latestShare} counts={{ boys: h.latest.boys!, girls: h.latest.count - h.latest.boys! }} />
-            )}
+          <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-2.5 gap-y-1.5 text-xs">
+            {h.recentShare && <ShareRow label="בשנים האחרונות" share={h.recentShare} counts={{ boys: h.recentShare.boys, girls: h.recentShare.girls }} />}
             <ShareRow label={`מאז ${firstYear}`} share={h.allTimeShare} />
           </div>
         </section>
