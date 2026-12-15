@@ -13,7 +13,7 @@ The content of every name lives in `data/name-content.tsv`. `npm run data:build`
 
 - When a spelling is pronounced the same as a more common spelling of the same name, `reading_of` names that spelling: תם → תום, לטם → לוטם, שליו → שלו. The build adds its CBS counts to that name, lists it as a variant, and gives it no card of its own. The card shows "נכתב גם: תם".
 - Do not merge different names that look alike: אשר and אושר, ליאם and ליעם, אלמה and עלמה.
-- A spelling that has a common reading of its own stays a separate name and says both in its meaning (אילת: the city, and כתיב חסר of איילת).
+- A spelling that has a common reading of its own stays a separate name and says both in its meaning. Exception, by Keren's call: אילת is only the city, and its meaning does not mention איילת.
 - `variants` needs only one side; the build makes every link two-way.
 - When the site should show a name only in another spelling than CBS uses, without listing the CBS one, `SHOWN_AS` in `scripts/build-names.ts` maps the CBS spelling to it, and the content row uses the shown spelling: ליבנת → לבנת.
 
