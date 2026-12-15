@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import { after } from "next/server";
+import { sendOwnerEmail } from "./email";
 import { log } from "./request-id";
 import type { ErrorReportRequest } from "./schemas";
 
 /**
  * Turns errors into GitHub issues in a private repo, so everyone on the team can read them without access to
  * the hosting account. One open issue per kind of error; each new occurrence is a comment on it.
+ * Opening an issue also emails the owners, once per issue: comments on an open issue send nothing.
  */
 
 const API = "https://api.github.com";
@@ -113,13 +115,35 @@ async function send({ fingerprint, title, comment }: Occurrence, tag: string): P
         issueNumbers.delete(tag);
       }
     }
-    const created = await github<{ number: number }>(token, `/repos/${repo}/issues`, {
+    const issueTitle = `${noMentions(title).slice(0, 200)} ${tag}`;
+    const created = await github<{ number: number; html_url?: string }>(token, `/repos/${repo}/issues`, {
       method: "POST",
-      body: { title: `${noMentions(title).slice(0, 200)} ${tag}`, body: comment },
+      body: { title: issueTitle, body: comment },
     });
     issueNumbers.set(tag, created.number);
+    await emailNewIssue(repo, created.number, created.html_url, issueTitle);
   } catch (error) {
     log.warn("Error report to GitHub failed", error);
+  }
+}
+
+/** Tells the owners that an error issue is open. Never throws: the issue is there either way. */
+async function emailNewIssue(repo: string, number: number, url: string | undefined, title: string) {
+  try {
+    await sendOwnerEmail(
+      `ShemMatch error: issue #${number} is open`,
+      [
+        `A new error issue was opened in ${repo}:`,
+        "",
+        title,
+        url ?? `https://github.com/${repo}/issues/${number}`,
+        "",
+        "More occurrences of the same error are added as comments and send no email.",
+        "Close the issue when it's handled; if the error comes back after that, a new issue and email follow.",
+      ].join("\n"),
+    );
+  } catch (error) {
+    log.warn("Email about a new error issue failed", error);
   }
 }
 
