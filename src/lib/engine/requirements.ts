@@ -1,5 +1,5 @@
 import type { BabySex, ChipId, ChipLevel, ExplanationLine, Fit, NameEntry, RoundRequest, TextRequirement } from "@/lib/types";
-import { featuresOf, findByName, nameSex, NOT_RANKED, recentRank, wasInTop } from "@/lib/names/catalog";
+import { featuresOf, findByName, isUnisexFor, nameSex, NOT_RANKED, recentRank, wasInTop } from "@/lib/names/catalog";
 import { normalizeHebrew } from "@/lib/names/features";
 import { commonness } from "@/lib/names/commonness";
 import { dueChipLabel, dueHeadline, linkCodes, linkLabel, type LinkCode } from "@/lib/links";
@@ -90,7 +90,7 @@ const NO_PARTIAL_CREDIT: ChipId[] = ["dueDateLink"];
 function checkChip(id: ChipId, entry: NameEntry, ctx: MatchContext): Check | null {
   switch (id) {
     case "noUnisex":
-      return fit(nameSex(entry) !== "unisex", "ניתן בעיקר למין אחד", "ניתן גם לבנים וגם לבנות");
+      return fit(!isUnisexFor(entry, ctx.babySex), "ניתן בעיקר למין אחד", "ניתן גם לבנים וגם לבנות");
     case "englishFriendly":
       return fit(entry.tags.englishFriendly, "קל להגייה ולאיות באנגלית", "יש בו צליל שקשה להגות באנגלית");
     case "oneSpelling":
@@ -200,7 +200,7 @@ function matchesFacet(req: TextRequirement, entry: NameEntry, spelling: string, 
     case "popularity":
       return req.values.some((v) => matchesPopularity(v, entry, babySex));
     case "sex":
-      return req.values.includes(nameSex(entry));
+      return req.values.some((v) => (v === "unisex" ? isUnisexFor(entry, babySex) : nameSex(entry) === v));
   }
 }
 
