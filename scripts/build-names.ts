@@ -110,6 +110,24 @@ for (let year = 1949; year <= lastYear; year++) {
 const total = (m: Map<number, { F: number; M: number }>, sex: "F" | "M") =>
   [...m].filter(([y]) => y >= FROM_YEAR).reduce((s, [, c]) => s + c[sex], 0);
 
+/**
+ * Boys' share of births, from the most recent window with enough births: the last 5 years, else the
+ * last 10, else everything since FROM_YEAR. A name whose use changed lately (ליאם, שיר) is judged by
+ * today's use, and a name with few recent births is not flipped by a handful of babies.
+ */
+const SEX_WINDOWS = [5, 10] as const;
+const MIN_WINDOW_BIRTHS = 50;
+function recentSexRatio(m: Map<number, { F: number; M: number }>): number {
+  for (const years of SEX_WINDOWS) {
+    const inWindow = [...m].filter(([y]) => y > lastYear - years).map(([, c]) => c);
+    const boys = inWindow.reduce((s, c) => s + c.M, 0);
+    const births = inWindow.reduce((s, c) => s + c.F + c.M, 0);
+    if (births >= MIN_WINDOW_BIRTHS) return boys / births;
+  }
+  const boys = total(m, "M");
+  return boys / (boys + total(m, "F"));
+}
+
 const chosen = [...counts]
   .map(([name, m]) => ({ name, m, girls: total(m, "F"), boys: total(m, "M") }))
   .filter((c) => c.girls + c.boys >= MIN_BABIES)
@@ -155,10 +173,10 @@ const originalsOf = (c: Record<string, string>) =>
     return row ? [row.reading_of ? content.get(row.reading_of) ?? row : row] : [];
   });
 
-const names: NameEntry[] = chosen.map(({ name, m, girls, boys }, i) => {
+const names: NameEntry[] = chosen.map(({ name, m }, i) => {
   const c = content.get(name)!;
   const originals = originalsOf(c);
-  const sexRatio = boys / (girls + boys);
+  const sexRatio = recentSexRatio(m);
   const mainSex = sexRatio >= 0.5 ? "M" : "F";
   const firstYear = Math.min(...[...m.keys()]);
   const stats: YearStat[] = [];
