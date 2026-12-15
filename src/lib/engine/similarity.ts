@@ -19,32 +19,45 @@ const closeness = (a: number, b: number) => Math.max(0, 1 - Math.abs(a - b) / 2)
 
 const STYLE_AXES: (keyof StyleAxes)[] = ["era", "reach", "religious"];
 
+/** Shared themes count twice as much as any other item. */
+const THEME_WEIGHT = 2;
+
 /**
- * 0 to 1: how alike two names are by length, sound, origin, meaning, popularity and style.
- * Each item counts the same. When both names have style scores, their three axes replace the
- * coarse style tag, so the feel of a name (era, reach abroad, religious or secular) weighs about
- * a third of the result.
+ * The themes compared for closeness. תנ״כי counts only when it is the name's only theme: many names
+ * are biblical, so the tag says little about style next to a name's other themes.
+ */
+export function comparedThemes(entry: NameEntry): string[] {
+  const themes = entry.tags.meaningCategories;
+  return themes.length === 1 ? [...themes] : themes.filter((t) => t !== "biblical");
+}
+
+/**
+ * 0 to 1: how alike two names are by length, sound, origin, meaning, popularity and style: a weighted
+ * average of items that each score 0 to 1. Every item weighs 1 except shared themes, which weigh 2.
+ * When both names have style scores, their three axes replace the coarse style tag.
+ * The last letter is not compared: a shared ending says little about how alike two names feel.
  */
 export function similarity(a: NameProfile, b: NameProfile, babySex: BabySex = "unknown"): number {
-  const scores = [
-    Math.abs(a.features.letters - b.features.letters) <= 1 ? 1 : 0,
-    a.features.syllables === b.features.syllables ? 1 : 0,
-    a.features.ending === b.features.ending ? 1 : 0,
-    closeness(a.features.sound, b.features.sound),
+  const items: [score: number, weight: number][] = [
+    [Math.abs(a.features.letters - b.features.letters) <= 1 ? 1 : 0, 1],
+    [a.features.syllables === b.features.syllables ? 1 : 0, 1],
+    [closeness(a.features.sound, b.features.sound), 1],
   ];
   if (a.entry && b.entry) {
-    const sharedMeaning = a.entry.tags.meaningCategories.some((c) => b.entry!.tags.meaningCategories.includes(c));
-    scores.push(
-      a.entry.origin === b.entry.origin ? 1 : 0,
-      sharedMeaning ? 1 : 0,
-      commonness(a.entry, babySex) === commonness(b.entry, babySex) ? 1 : 0,
+    const themesB = comparedThemes(b.entry);
+    const sharedMeaning = comparedThemes(a.entry).some((c) => themesB.includes(c));
+    items.push(
+      [a.entry.origin === b.entry.origin ? 1 : 0, 1],
+      [sharedMeaning ? 1 : 0, THEME_WEIGHT],
+      [commonness(a.entry, babySex) === commonness(b.entry, babySex) ? 1 : 0, 1],
     );
     const axesA = a.entry.styleAxes;
     const axesB = b.entry.styleAxes;
-    if (axesA && axesB) scores.push(...STYLE_AXES.map((axis) => closeness(axesA[axis], axesB[axis])));
-    else scores.push(a.entry.tags.style === b.entry.tags.style ? 1 : 0);
+    if (axesA && axesB) items.push(...STYLE_AXES.map((axis): [number, number] => [closeness(axesA[axis], axesB[axis]), 1]));
+    else items.push([a.entry.tags.style === b.entry.tags.style ? 1 : 0, 1]);
   }
-  return scores.reduce((sum, s) => sum + s, 0) / scores.length;
+  const total = items.reduce((sum, [, w]) => sum + w, 0);
+  return items.reduce((sum, [s, w]) => sum + s * w, 0) / total;
 }
 
 export function closest(target: NameProfile, others: NameProfile[], babySex: BabySex = "unknown"): { profile: NameProfile; score: number } | null {
