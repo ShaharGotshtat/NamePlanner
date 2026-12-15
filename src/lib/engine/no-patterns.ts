@@ -1,4 +1,4 @@
-import type { NameEntry } from "@/lib/types";
+import type { BabySex, NameEntry } from "@/lib/types";
 import { featuresOf } from "@/lib/names/catalog";
 import { commonness, COMMONNESS_LABELS, type Commonness } from "@/lib/names/commonness";
 
@@ -30,7 +30,7 @@ const LABELS: Record<PatternTrait, (value: string) => string> = {
 };
 
 /** Every trait value a name has. A name can have several themes. */
-function traitsOf(entry: NameEntry): [PatternTrait, string][] {
+function traitsOf(entry: NameEntry, babySex: BabySex): [PatternTrait, string][] {
   const f = featuresOf(entry);
   return [
     ["ending", f.ending],
@@ -38,7 +38,7 @@ function traitsOf(entry: NameEntry): [PatternTrait, string][] {
     ["length", lengthBand(f.letters)],
     ["origin", entry.origin],
     ["style", entry.tags.style],
-    ["popularity", commonness(entry)],
+    ["popularity", commonness(entry, babySex)],
     ...entry.tags.meaningCategories.map((c): [PatternTrait, string] => ["theme", c]),
   ];
 }
@@ -49,12 +49,12 @@ const key = (trait: PatternTrait, value: string) => `${trait}:${value}`;
  * Traits that most No names share and no Interesting name has.
  * A trait an Interesting name also has is not what the parent is rejecting.
  */
-export function findNoPatterns(noNames: NameEntry[], interestingNames: NameEntry[]): NoPattern[] {
+export function findNoPatterns(noNames: NameEntry[], interestingNames: NameEntry[], babySex: BabySex = "unknown"): NoPattern[] {
   if (noNames.length < MIN_NO_VOTES) return [];
-  const liked = new Set(interestingNames.flatMap((e) => traitsOf(e).map(([t, v]) => key(t, v))));
+  const liked = new Set(interestingNames.flatMap((e) => traitsOf(e, babySex).map(([t, v]) => key(t, v))));
   const counts = new Map<string, { trait: PatternTrait; value: string; count: number }>();
   for (const entry of noNames) {
-    for (const [trait, value] of new Map(traitsOf(entry).map(([t, v]) => [key(t, v), [t, v] as const])).values()) {
+    for (const [trait, value] of new Map(traitsOf(entry, babySex).map(([t, v]) => [key(t, v), [t, v] as const])).values()) {
       const k = key(trait, value);
       const current = counts.get(k) ?? { trait, value, count: 0 };
       counts.set(k, { ...current, count: current.count + 1 });
@@ -67,5 +67,5 @@ export function findNoPatterns(noNames: NameEntry[], interestingNames: NameEntry
     .sort((a, b) => b.count - a.count);
 }
 
-export const matchesPattern = (entry: NameEntry, pattern: NoPattern) =>
-  traitsOf(entry).some(([t, v]) => t === pattern.trait && v === pattern.value);
+export const matchesPattern = (entry: NameEntry, pattern: NoPattern, babySex: BabySex = "unknown") =>
+  traitsOf(entry, babySex).some(([t, v]) => t === pattern.trait && v === pattern.value);

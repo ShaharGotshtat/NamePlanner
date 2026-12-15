@@ -50,6 +50,13 @@ export interface YearStat {
   rank: number;
   /** Boys among `count`. Missing in rows saved before it was added. */
   boys?: number;
+  /**
+   * Place in the boys' and the girls' CBS lists, each counting only babies of that sex. Missing when no
+   * baby of that sex got the name that year, and in rows saved before they were added. `rank` is the
+   * place in the list of the name's main sex.
+   */
+  boyRank?: number;
+  girlRank?: number;
 }
 
 export interface NameEntry {

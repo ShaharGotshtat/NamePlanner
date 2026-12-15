@@ -1,0 +1,56 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { NameEntry } from "@/lib/types";
+import { NOT_RANKED, rankIn, wasInTop } from "@/lib/names/catalog";
+import { commonness } from "@/lib/names/commonness";
+import { nameHistory } from "@/lib/names/history";
+import { checkText } from "@/lib/engine/requirements";
+
+const names: NameEntry[] = JSON.parse(readFileSync("data/names.json", "utf8"));
+const entry = (nameHe: string) => names.find((n) => n.nameHe === nameHe)!;
+const latest = (e: NameEntry) => e.stats.at(-1)!;
+
+describe("ranks and commonness follow the baby's sex", () => {
+  it("ranks a unisex name in the list of the baby's sex", () => {
+    const noam = entry("נועם");
+    const stat = latest(noam);
+    expect(rankIn(stat, noam, "boy")).toBe(stat.boyRank);
+    expect(rankIn(stat, noam, "girl")).toBe(stat.girlRank);
+    expect(stat.girlRank).toBeGreaterThan(stat.boyRank!);
+  });
+
+  it("uses the name's main sex when the baby's sex is unknown", () => {
+    const niv = entry("ניב");
+    expect(niv.sexRatio).toBeLessThan(0.5);
+    expect(rankIn(latest(niv), niv)).toBe(latest(niv).girlRank);
+  });
+
+  it("can make a name common for one sex and rare for the other", () => {
+    const noam = entry("נועם");
+    expect(commonness(noam, "boy")).toBe("common");
+    expect(commonness(noam, "girl")).not.toBe("common");
+    const popularity = { id: "t", label: "נפוץ", kind: "want", facet: "popularity", values: ["common"] } as const;
+    expect(checkText({ ...popularity, values: ["common"] }, noam, noam.nameHe, "boy").fit).toBe("met");
+    expect(checkText({ ...popularity, values: ["common"] }, noam, noam.nameHe, "girl").fit).toBe("not_met");
+    expect(wasInTop(noam, 20, 2, "boy")).toBe(true);
+    expect(wasInTop(noam, 20, 2, "girl")).toBe(false);
+  });
+
+  it("names the list on the card", () => {
+    const noam = entry("נועם");
+    expect(nameHistory(noam, "girl")).toMatchObject({ rank: latest(noam).girlRank, rankList: "בבנות", ranked: true });
+    expect(nameHistory(noam, "boy")).toMatchObject({ rank: latest(noam).boyRank, rankList: "בבנים" });
+  });
+
+  it("has no place in a list no baby of that sex got it in", () => {
+    const girlsOnly = names.find((n) => latest(n).count > 0 && latest(n).boys === 0)!;
+    expect(rankIn(latest(girlsOnly), girlsOnly, "boy")).toBe(NOT_RANKED);
+    expect(nameHistory(girlsOnly, "boy").ranked).toBe(false);
+  });
+
+  it("keeps the main-sex rank for rows saved before per-sex ranks", () => {
+    const noam = entry("נועם");
+    const old = { ...noam, stats: noam.stats.map(({ boyRank: _b, girlRank: _g, ...s }) => s) };
+    expect(rankIn(latest(old), old, "girl")).toBe(latest(noam).rank);
+  });
+});

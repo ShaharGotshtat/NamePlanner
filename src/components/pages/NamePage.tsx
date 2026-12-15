@@ -33,7 +33,6 @@ function facts(entry: NameEntry) {
     meaning: displayMeaning(entry),
     origin: entry.originHe ?? ORIGIN_LABELS[entry.origin],
     bible: entry.biblicalRef ? `${entry.biblicalRefOf ? `השם ${entry.biblicalRefOf} ` : ""}מופיע בתנ״ך (${entry.biblicalRef})` : null,
-    rankList: entry.sexRatio >= 0.5 ? "בבנים" : "בבנות",
     sexList: NAME_LISTS.find((l) => l.slug === (sex === "boy" ? "boys" : sex === "girl" ? "girls" : "unisex"))!,
   };
 }
@@ -116,11 +115,11 @@ function Tile({ value, label, accent }: { value: string; label: string; accent?:
 }
 
 function Tiles({ entry }: { entry: NameEntry }) {
-  const { h, rankList } = facts(entry);
+  const { h } = facts(entry);
   return (
     <dl className="grid grid-cols-3 gap-2">
       <Tile value={h.counted ? fmt(h.latest.count) : `פחות מ-${HIDDEN_BELOW}`} label={`תינוקות ב-${h.latest.year}`} />
-      <Tile value={h.counted ? String(h.latest.rank) : "—"} label={h.counted ? `מקום ${rankList}` : "לא ברשימה"} />
+      <Tile value={h.ranked ? String(h.rank) : "—"} label={h.ranked ? `מקום ${h.rankList}` : "לא ברשימה"} />
       <Tile value={String(h.peak.year)} label="שנת השיא" accent />
     </dl>
   );

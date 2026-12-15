@@ -30,8 +30,24 @@ export function popularity(entry: NameEntry): Popularity {
   return { latest, trend };
 }
 
-export function wasInTop(entry: NameEntry, top: number, lastYears: number): boolean {
-  return entry.stats.slice(-lastYears).some((s) => s.rank <= top);
+/** Rank of a name that no baby of that sex got in a year. */
+export const NOT_RANKED = 9999;
+
+/**
+ * The CBS list a name is ranked in: the baby's sex when it is known, so a girl's parents see where
+ * עומר stands among girls, otherwise the name's main sex.
+ */
+export const rankListFor = (entry: NameEntry, babySex: BabySex = "unknown"): "boy" | "girl" =>
+  babySex !== "unknown" ? babySex : entry.sexRatio >= 0.5 ? "boy" : "girl";
+
+/** The name's place in that list in one year. Rows saved before per-sex ranks have only the main sex's. */
+export function rankIn(stat: YearStat, entry: NameEntry, babySex: BabySex = "unknown"): number {
+  if (stat.boyRank === undefined && stat.girlRank === undefined) return stat.rank;
+  return (rankListFor(entry, babySex) === "boy" ? stat.boyRank : stat.girlRank) ?? NOT_RANKED;
+}
+
+export function wasInTop(entry: NameEntry, top: number, lastYears: number, babySex: BabySex = "unknown"): boolean {
+  return entry.stats.slice(-lastYears).some((s) => rankIn(s, entry, babySex) <= top);
 }
 
 const featureCache = new Map<number, NameFeatures>();

@@ -1,4 +1,5 @@
-import type { NameEntry } from "@/lib/types";
+import type { BabySex, NameEntry } from "@/lib/types";
+import { rankIn, rankListFor } from "./catalog";
 
 /**
  * The one definition of how common a name is, used everywhere: popularity wishes,
@@ -21,11 +22,15 @@ export const COMMONNESS_LABELS: Record<Commonness, string> = {
   veryRare: "נדיר",
 };
 
-/** A name is ranked in the list of its main sex, so a unisex name uses that sex's median. */
-export const medianRankFor = (entry: NameEntry) => (entry.sexRatio >= 0.5 ? MEDIAN_RANK.boy : MEDIAN_RANK.girl);
+/**
+ * A name is ranked in the list of the baby's sex, or of its main sex when the baby's sex is unknown
+ * (see rankListFor), and compared with that list's median.
+ */
+export const medianRankFor = (entry: NameEntry, babySex: BabySex = "unknown") => MEDIAN_RANK[rankListFor(entry, babySex)];
 
-export function commonness(entry: NameEntry): Commonness {
-  const rank = entry.stats.at(-1)?.rank ?? Infinity;
-  if (rank <= medianRankFor(entry)) return "common";
+export function commonness(entry: NameEntry, babySex: BabySex = "unknown"): Commonness {
+  const latest = entry.stats.at(-1);
+  const rank = latest ? rankIn(latest, entry, babySex) : Infinity;
+  if (rank <= medianRankFor(entry, babySex)) return "common";
   return rank > VERY_RARE_RANK ? "veryRare" : "rare";
 }

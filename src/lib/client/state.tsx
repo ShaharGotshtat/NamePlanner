@@ -183,6 +183,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return <AppContext.Provider value={{ state, update, startOver, deleteAll }}>{children}</AppContext.Provider>;
 }
 
+/** The baby's sex for ranks and commonness, "unknown" until chosen or outside the app's flow. */
+export const useBabySex = (): BabySex => useContext(AppContext)?.state.babySex ?? "unknown";
+
 export function useApp(): AppContextValue {
   const value = useContext(AppContext);
   if (!value) throw new Error("useApp must be used inside AppProvider");

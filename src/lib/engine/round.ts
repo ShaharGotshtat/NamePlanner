@@ -58,7 +58,7 @@ function signalsFor(names: NameEntry[], req: RoundRequest): Signals {
     const entry = findByName(names, n);
     return entry ? profileOf(entry) : profileOfText(n);
   });
-  const noPatterns = findNoPatterns(noEntries, interestingEntries);
+  const noPatterns = findNoPatterns(noEntries, interestingEntries, req.babySex);
   return { ctx: matchContext(req, names), byVerdict, references, noPatterns };
 }
 
@@ -75,7 +75,7 @@ function score(entry: NameEntry, req: RoundRequest, signals: Signals): Candidate
     near(signals.byVerdict.unsure) * WEIGHTS.unsure +
     near(signals.references) * WEIGHTS.reference +
     near(signals.ctx.siblings) * WEIGHTS.sibling +
-    Math.min(MAX_PATTERN_HITS, signals.noPatterns.filter((p) => matchesPattern(entry, p)).length) * WEIGHTS.noPattern;
+    Math.min(MAX_PATTERN_HITS, signals.noPatterns.filter((p) => matchesPattern(entry, p, req.babySex)).length) * WEIGHTS.noPattern;
 
   if (liked && liked.score >= LIKED_MATCH) {
     evaluation.lines.push({

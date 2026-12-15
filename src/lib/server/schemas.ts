@@ -69,6 +69,7 @@ export const roundRequestSchema = z.object({
 
 export const preferencesRequestSchema = z.object({
   chips,
+  babySex: z.enum(["boy", "girl", "unknown"]).optional(),
   texts: z.array(z.string().trim().max(500)).max(30),
   nameNotes: z
     .array(

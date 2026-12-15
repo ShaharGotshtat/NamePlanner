@@ -78,6 +78,7 @@ export type PreferencesStatus = "ok" | "flagged" | "disabled" | "unavailable";
 
 export interface PreferencesInput {
   chips: RoundRequest["chips"];
+  babySex: RoundRequest["babySex"];
   texts: string[];
   nameNotes: NameNote[];
   /** The last signed profile, so notes it already read keep their reading. */

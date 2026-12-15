@@ -5,6 +5,7 @@ import { displayMeaning, popularity } from "@/lib/names/catalog";
 import { COMMONNESS_LABELS } from "@/lib/names/commonness";
 import { HIDDEN_BELOW, nameHistory } from "@/lib/names/history";
 import type { Fit, Origin, Suggestion } from "@/lib/types";
+import { useBabySex } from "@/lib/client/state";
 import { PopularitySheet } from "./PopularitySheet";
 
 /** Each fit has its own icon as well as its colour, so the state never relies on colour alone. */
@@ -49,7 +50,8 @@ export function NameDetails({ suggestion, className = "" }: { suggestion: Sugges
   const [historyOpen, setHistoryOpen] = useState(false);
   const historyButton = useRef<HTMLButtonElement>(null);
   const { trend } = popularity(name);
-  const history = nameHistory(name);
+  const babySex = useBabySex();
+  const history = nameHistory(name, babySex);
   const meaning = displayMeaning(name);
 
   return (
@@ -75,7 +77,7 @@ export function NameDetails({ suggestion, className = "" }: { suggestion: Sugges
               <span className="rounded-full bg-lavender-dark px-2.5 py-0.5 text-xs font-semibold text-white">{COMMONNESS_LABELS[history.level]}</span>
               {history.counted ? (
                 <>
-                  <span>מקום {history.latest.rank}</span>
+                  <span>מקום {history.ranked ? history.rank : "—"}</span>
                   <span aria-hidden className="text-ink-soft">
                     ·
                   </span>
@@ -120,6 +122,7 @@ export function NameDetails({ suggestion, className = "" }: { suggestion: Sugges
       {historyOpen && (
         <PopularitySheet
           entry={name}
+          babySex={babySex}
           onClose={() => {
             setHistoryOpen(false);
             historyButton.current?.focus();
