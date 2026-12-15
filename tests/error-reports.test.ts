@@ -78,6 +78,35 @@ describe("error issues", () => {
     expect(calls(second).slice(-1)).toEqual(["POST /issues/3/comments"]);
   });
 
+  it("email the owners once when an issue opens, not for comments on it", async () => {
+    vi.stubEnv("RESEND_API_KEY", "key");
+    vi.stubEnv("EMAIL_FROM", "app@example.com");
+    vi.stubEnv("OWNER_EMAILS", "owner@example.com");
+    const fetchMock = mockGitHub();
+    await sendToGitHub(occurrence);
+    await sendToGitHub(occurrence);
+    const emails = fetchMock.mock.calls.filter(([url]) => String(url) === "https://api.resend.com/emails");
+    expect(emails).toHaveLength(1);
+    const email = JSON.parse(emails[0][1]!.body as string);
+    expect(email.to).toEqual(["owner@example.com"]);
+    expect(email.subject).toContain("#7");
+    expect(email.text).toContain("Server error in /api/rounds");
+  });
+
+  it("keep the issue when the email fails", async () => {
+    vi.stubEnv("RESEND_API_KEY", "key");
+    vi.stubEnv("EMAIL_FROM", "app@example.com");
+    vi.stubEnv("OWNER_EMAILS", "owner@example.com");
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+      if (String(url).includes("resend")) return new Response("down", { status: 500 });
+      return new Response(JSON.stringify(init?.method === "POST" ? { number: 7 } : []), { status: init?.method === "POST" ? 201 : 200 });
+    });
+    await expect(sendToGitHub(occurrence)).resolves.toBeUndefined();
+    await sendToGitHub(occurrence);
+    const posts = vi.mocked(globalThis.fetch).mock.calls.filter(([url, init]) => init?.method === "POST" && String(url).includes("github"));
+    expect(posts.map(([url]) => String(url).replace("https://api.github.com/repos/team/errors", ""))).toEqual(["/issues", "/issues/7/comments"]);
+  });
+
   it("stop after the daily cap for one issue", async () => {
     const fetchMock = mockGitHub();
     for (let i = 0; i < 15; i++) await sendToGitHub(occurrence);
