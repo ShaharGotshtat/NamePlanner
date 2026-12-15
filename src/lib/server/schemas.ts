@@ -17,7 +17,8 @@ export const ORIGINS = ["hebrew", "aramaic", "arabic", "greek", "latin", "persia
 export const STYLES = ["traditional", "classic", "modern"] as const;
 export const LENGTHS = ["short", "long"] as const;
 export const POPULARITY = ["common", "rare", "veryRare"] as const;
-export const FACETS = ["meaningCategory", "origin", "style", "length", "starting", "ending", "popularity"] as const;
+export const SEX_VALUES = ["unisex"] as const;
+export const FACETS = ["meaningCategory", "origin", "style", "length", "starting", "ending", "popularity", "sex"] as const;
 
 const textRequirement = z.object({
   id: z.string().max(40),
@@ -69,6 +70,7 @@ export const roundRequestSchema = z.object({
 
 export const preferencesRequestSchema = z.object({
   chips,
+  babySex: z.enum(["boy", "girl", "unknown"]).optional(),
   texts: z.array(z.string().trim().max(500)).max(30),
   nameNotes: z
     .array(

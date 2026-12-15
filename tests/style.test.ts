@@ -71,8 +71,8 @@ describe("similarity with style scores", () => {
 });
 
 describe("siblings", () => {
-  it("are matched to the name list, so their style counts and the card names the sibling", () => {
-    const ranked = rankCandidates(names, request({ babySex: "girl", family: siblings("אגם", "ים"), chips: { fitsSiblings: "want" } }));
+  it("are matched to the name list, so their style counts and the card names the sibling, chip or not", () => {
+    const ranked = rankCandidates(names, request({ babySex: "girl", family: siblings("אגם", "ים") }));
     const order = ranked.map((c) => c.entry.nameHe);
     expect(order.indexOf("עלמה")).toBeLessThan(order.indexOf("אסתר"));
     expect(order.indexOf("אמה")).toBeLessThan(order.indexOf("שרה"));
@@ -81,9 +81,8 @@ describe("siblings", () => {
   });
 
   it("still work for a sibling name that is not in the list", () => {
-    const ranked = rankCandidates(names, request({ babySex: "girl", family: siblings("זהבית"), chips: { fitsSiblings: "want" } }));
+    const ranked = rankCandidates(names, request({ babySex: "girl", family: siblings("זהבית") }));
     expect(ranked.length).toBeGreaterThan(0);
-    expect(ranked[0].evaluation.lines[0].requirement).toBe("מתאים לשמות האחים והאחיות");
   });
 });
 

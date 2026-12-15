@@ -1,5 +1,5 @@
-import type { NameEntry, YearStat } from "@/lib/types";
-import { nameSex } from "./catalog";
+import type { BabySex, NameEntry, YearStat } from "@/lib/types";
+import { nameSex, NOT_RANKED, rankListFor, recentRank } from "./catalog";
 import { commonness, type Commonness } from "./commonness";
 
 /** The CBS hides any count under 5, so 0 means "fewer than 5", not "nobody". */
@@ -15,11 +15,24 @@ export interface NameHistory {
   latest: YearStat;
   /** False when the latest year's count is hidden (fewer than 5 babies). */
   counted: boolean;
+  /** False when CBS recorded no baby of the list's sex with the name in those years, so it has no place there. */
+  ranked: boolean;
   level: Commonness;
+  /** The place in the list of the baby's sex, or of the name's main sex, over the last few years together. */
+  rank: number;
+  /** Which list that is, as the card says it: "בבנים" or "בבנות". */
+  rankList: string;
+  /**
+   * When the baby's sex is known: babies of that sex who got the name in the years behind `rank`,
+   * so the count tile matches the rank beside it. Null when the sex is unknown.
+   */
+  recent: { count: number; label: string } | null;
   peak: YearStat;
   /** Latest year against ten years earlier: about the same is "steady". */
   decade: "up" | "down" | "steady";
   latestShare: SexShare | null;
+  /** Boys' share and counts in the recent-rank years (see recentRank), the period the sheet speaks about. */
+  recentShare: (SexShare & { boys: number; girls: number }) | null;
   allTimeShare: SexShare | null;
 }
 
@@ -38,7 +51,26 @@ function shareOf(stats: YearStat[]): SexShare | null {
   );
 }
 
-export function nameHistory(entry: NameEntry): NameHistory {
+/** Babies of one sex in the recent-rank years (the last three when the row has no recent ranks). */
+function recentCount(entry: NameEntry, babySex: "boy" | "girl"): { count: number; label: string } | null {
+  const from = entry.recentRanks?.from ?? entry.stats.at(-1)!.year - 2;
+  const years = entry.stats.filter((s) => s.year >= from);
+  if (years.some((s) => s.boys === undefined)) return null;
+  const boys = years.reduce((sum, s) => sum + s.boys!, 0);
+  const count = babySex === "boy" ? boys : years.reduce((sum, s) => sum + s.count, 0) - boys;
+  return { count, label: `${babySex === "boy" ? "בנים" : "בנות"} בשנים האחרונות` };
+}
+
+function recentShareOf(entry: NameEntry): NameHistory["recentShare"] {
+  const from = entry.recentRanks?.from ?? entry.stats.at(-1)!.year - 2;
+  const years = entry.stats.filter((s) => s.year >= from);
+  const s = shareOf(years);
+  if (!s) return null;
+  const boys = years.reduce((sum, y) => sum + y.boys!, 0);
+  return { ...s, boys, girls: years.reduce((sum, y) => sum + y.count, 0) - boys };
+}
+
+export function nameHistory(entry: NameEntry, babySex: BabySex = "unknown"): NameHistory {
   const { stats } = entry;
   const latest = stats.at(-1)!;
   const peak = stats.reduce((best, s) => (s.count > best.count ? s : best));
@@ -47,10 +79,15 @@ export function nameHistory(entry: NameEntry): NameHistory {
   return {
     latest,
     counted: latest.count > 0,
-    level: commonness(entry),
+    level: commonness(entry, babySex),
+    rank: recentRank(entry, babySex),
+    ranked: recentRank(entry, babySex) < NOT_RANKED,
+    rankList: rankListFor(entry, babySex) === "boy" ? "בבנים" : "בבנות",
+    recent: babySex === "unknown" ? null : recentCount(entry, babySex),
     peak,
     decade: ratio >= 1.25 ? "up" : ratio <= 0.8 ? "down" : "steady",
     latestShare: shareOf([latest]),
+    recentShare: recentShareOf(entry),
     allTimeShare: shareOf(stats),
   };
 }
@@ -60,10 +97,10 @@ const DECADE_WORDS = { up: "ויותר מאשר לפני עשור", down: "אב�
 
 /** One plain sentence about the name's popularity, said by the sun. */
 export function historyLine(entry: NameEntry, h: NameHistory = nameHistory(entry)): string {
-  if (h.counted && h.latestShare && nameSex(entry) === "unisex") {
-    const { boysPct, girlsPct } = h.latestShare;
+  if (h.recentShare && nameSex(entry) === "unisex") {
+    const { boysPct, girlsPct } = h.recentShare;
     const most = boysPct >= girlsPct ? `${boysPct}% מהתינוקות שקיבלו אותו היו בנים` : `${girlsPct}% מהתינוקות שקיבלו אותו היו בנות`;
-    return `השם ${entry.nameHe} ניתן לבנים ולבנות. ב-${h.latest.year}, ${most}.`;
+    return `השם ${entry.nameHe} ניתן לבנים ולבנות. בשנים האחרונות, ${most}.`;
   }
   if (!h.counted) return `השם ${entry.nameHe} כמעט לא ניתן היום. השיא שלו היה ב-${h.peak.year}.`;
   if (h.peak.year >= h.latest.year - 1) return `השם ${entry.nameHe} ${LEVEL_WORDS[h.level]} היום, והוא בשיא שלו.`;

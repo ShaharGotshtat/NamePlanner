@@ -51,6 +51,19 @@ async function toSummary(p, votes = MIXED, done = 'עוד סבב של שמות �
 }
 const SCREENS = {
   'home': async () => {},
+  // Public pages for search engines. אביגיל is in the local 200-name sample.
+  'name-page': async (p) => {
+    await p.goto(new URL('/names/' + encodeURIComponent('אביגיל'), p.url()).href);
+    await p.getByRole('heading', { level: 1 }).waitFor(T);
+  },
+  'list-page': async (p) => {
+    await p.goto(new URL('/lists/girls', p.url()).href);
+    await p.getByRole('heading', { level: 1 }).waitFor(T);
+  },
+  'all-names': async (p) => {
+    await p.goto(new URL('/names', p.url()).href);
+    await p.getByRole('heading', { level: 1 }).waitFor(T);
+  },
   'preferences': async (p) => {
     await p.getByRole('button', { name: /לא ידוע עדיין/ }).click(T);
     await p.getByRole('button', { name: 'בואו נתחיל!' }).click(T);

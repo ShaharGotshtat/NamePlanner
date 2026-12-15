@@ -25,8 +25,8 @@ export interface RoundState {
   completed: boolean;
   /** The names of this round whose cards were turned face up, in any order, so a reload keeps the board. */
   flipped?: number[];
-  /** A line from the server about this round, such as few names fitting the due date. */
-  notice?: string | null;
+  /** Rounds in this search, from the server: fewer than ROUNDS_PER_PASS when few names fit the Musts. */
+  totalRounds?: number;
 }
 
 /** Everything the parent enters. It lives only in this browser's local storage. */
@@ -182,6 +182,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   if (!state) return null;
   return <AppContext.Provider value={{ state, update, startOver, deleteAll }}>{children}</AppContext.Provider>;
 }
+
+/** The baby's sex for ranks and commonness, "unknown" until chosen or outside the app's flow. */
+export const useBabySex = (): BabySex => useContext(AppContext)?.state.babySex ?? "unknown";
 
 export function useApp(): AppContextValue {
   const value = useContext(AppContext);

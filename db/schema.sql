@@ -26,6 +26,8 @@ alter table names add column if not exists form_of text[] not null default '{}';
 alter table names add column if not exists biblical_ref_of text;
 -- Style scores (era, reach, religious; 1 to 5), from data/name-style.tsv. Null until loaded.
 alter table names add column if not exists style_axes jsonb;
+-- Place among boys and among girls in the last few CBS years together: {from, to, boy, girl}. Null in old rows.
+alter table names add column if not exists recent_ranks jsonb;
 
 create table if not exists daily_spend (
   date        date primary key,

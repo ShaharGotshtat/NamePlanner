@@ -52,8 +52,8 @@ describe("rankCandidates", () => {
   });
 
   it("explains each requirement with met, partly or not met", () => {
-    const [top] = rankCandidates(names, request({ chips: { englishFriendly: "want", grandparentFriendly: "want" } }));
-    expect(top.evaluation.lines.map((l) => l.requirement)).toEqual(["קל באנגלית", "יתקבל יפה אצל סבא וסבתא"]);
+    const [top] = rankCandidates(names, request({ chips: { englishFriendly: "want", clearMeaning: "want" } }));
+    expect(top.evaluation.lines.map((l) => l.requirement)).toEqual(["קל באנגלית", "משמעות עברית ברורה"]);
   });
 
   it("checks free-text requirements against the name data", () => {

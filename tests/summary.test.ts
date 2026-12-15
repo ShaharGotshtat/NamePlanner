@@ -16,7 +16,7 @@ describe("summary title", () => {
 });
 
 describe("export message", () => {
-  const [tamar, noa, shira] = ["תמר", "נועה", "שירה"].map(suggestion);
+  const [tamar, noa, shira, yael, maya] = ["תמר", "נועה", "שירה", "יעל", "מאיה"].map(suggestion);
 
   it("lists liked names, then Not sure names", () => {
     const text = buildMessage([tamar], [noa, shira], null, "https://x");
@@ -26,29 +26,41 @@ describe("export message", () => {
 
   it("can lead with a Not sure name as the first choice, listed once", () => {
     const text = buildMessage([tamar], [noa], noa, "https://x");
-    expect(text.startsWith("⭐ *הבחירה הראשונה שלי:* נועה")).toBe(true);
+    expect(text).toContain("\n\n⭐ *הבחירה הראשונה שלי:* נועה 🥰\n");
     expect(text.match(/• נועה/g)).toBeNull();
     expect(text).not.toContain("ואולי גם:");
   });
 
   it("with only Not sure names, lists them as names being considered", () => {
     const text = buildMessage([], [noa, shira], null, "https://x");
-    expect(text.startsWith("🤔 *שמות שעדיין בסימן שאלה:*")).toBe(true);
+    expect(text).toContain("\n\n🤔 *שמות שעדיין בסימן שאלה:*\n");
+  });
+
+  it("puts a single name on its title line", () => {
+    const text = buildMessage([tamar, shira], [noa], tamar, "https://x");
+    expect(text).toContain("\n❤️ *אהבתי גם את:* שירה\n");
+    expect(text).toContain("\n🤔 *ואולי גם:* נועה\n");
+    expect(buildMessage([], [tamar, noa], tamar, "https://x")).toContain("\n🤔 *ואולי גם:* נועה\n");
+    expect(buildMessage([], [noa], null, "https://x")).toContain("\n🤔 *השם שעדיין בסימן שאלה:* נועה\n");
   });
 
   it("keeps names without meanings, a blank line between sections, and the link on its own last line", () => {
-    const text = buildMessage([tamar, shira], [noa], tamar, "https://x");
+    const text = buildMessage([tamar, shira, noa], [yael, maya], tamar, "https://x");
     expect(text).toBe(
       [
-        "⭐ *הבחירה הראשונה שלי:* תמר",
+        "חיפשתי שמות לבייבי ב-ShemMatch!",
+        "",
+        "⭐ *הבחירה הראשונה שלי:* תמר 🥰",
         "",
         "❤️ *עוד שמות שאהבתי:*",
         "• שירה",
-        "",
-        "🤔 *ואולי גם:*",
         "• נועה",
         "",
-        "מה דעתך? מצאתי אותם ב-ShemMatch 👶",
+        "🤔 *ואולי גם:*",
+        "• יעל",
+        "• מאיה",
+        "",
+        "מה דעתך?",
         "https://x",
       ].join("\n"),
     );

@@ -4,6 +4,7 @@ import type { AppState } from "./state";
 export function preferenceInput(s: AppState): PreferencesInput {
   return {
     chips: s.chips,
+    babySex: s.babySex ?? "unknown",
     texts: [s.freeText, ...s.notes].map((t) => t.trim()).filter(Boolean),
     nameNotes: s.nameNotes,
     previous: s.profile,

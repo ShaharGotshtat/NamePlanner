@@ -56,6 +56,7 @@ Themes always use meaningCategory, never origin. A wish for a biblical name, or 
   - ending: Hebrew letters the name ends with, for example "אל" or "ה".
 For starting and ending, put the letters themselves in values: no hyphen, no quotes, and no geresh used only to name a letter ("ב-נ׳" is "נ"). Keep a geresh only when the parent asks for that sound, such as "ג׳" for names like ג׳וליה; a plain "ג" covers both. Several letters the parent accepts go in one requirement as separate values: "starting only with נ or ס" is one want with level must and values "נ" and "ס". "Not starting with א" is an avoid.
   - popularity: common, rare, veryRare. Use it only when the parent asks how common the name should be. common: "a common name", "not too rare". rare: "not too common", "less common". veryRare: "very rare", "special", "unusual", "one nobody else has".
+  - sex: unisex. Use it only when the parent asks for no unisex names, or for a name that is clearly for one sex only ("בלי שמות יוניסקס", "לא שם שמתאים גם לבנים וגם לבנות"). Always kind avoid and level must, label "שמות יוניסקס". Never use it for a wish for unisex names: skip that wish.
 Skip wishes that do not map to any facet, and mention that in the summary.
 Notes about specific names in "Wishes and notes" (for example "too similar to my cousin Noa") tell you what the parent dislikes about a style: map them to an avoid requirement when you can.
 

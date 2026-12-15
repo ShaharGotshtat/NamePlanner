@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { nameSex } from "@/lib/names/catalog";
 import { chartGeometry, chartSeries, HIDDEN_BELOW, historyLine, nameHistory, type SeriesId, type SexShare } from "@/lib/names/history";
-import type { NameEntry } from "@/lib/types";
+import type { BabySex, NameEntry } from "@/lib/types";
 import { Mascot } from "../Mascot";
 
 const RECENT_YEARS = 10;
@@ -21,7 +21,7 @@ const SERIES: Record<SeriesId, { label: string; color: string }> = {
 };
 
 /** A bottom sheet with a name's yearly counts, its peak and the boys/girls split. */
-export function PopularitySheet({ entry, onClose }: { entry: NameEntry; onClose: () => void }) {
+export function PopularitySheet({ entry, babySex, onClose }: { entry: NameEntry; babySex: BabySex; onClose: () => void }) {
   const [range, setRange] = useState<Range>("all");
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -45,7 +45,7 @@ export function PopularitySheet({ entry, onClose }: { entry: NameEntry; onClose:
         aria-labelledby={titleId}
         className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl"
       >
-        <PopularityDetails entry={entry} range={range} setRange={setRange} titleId={titleId} onClose={onClose} />
+        <PopularityDetails entry={entry} babySex={babySex} range={range} setRange={setRange} titleId={titleId} onClose={onClose} />
       </div>
     </div>
   );
@@ -53,6 +53,8 @@ export function PopularitySheet({ entry, onClose }: { entry: NameEntry; onClose:
 
 interface DetailsProps {
   entry: NameEntry;
+  /** Ranks come from the list of the baby's sex; unknown uses the name's main sex. */
+  babySex?: BabySex;
   range: Range;
   setRange: (r: Range) => void;
   titleId: string;
@@ -60,8 +62,8 @@ interface DetailsProps {
 }
 
 /** The sheet's content, kept apart so it renders without the browser. */
-export function PopularityDetails({ entry, range, setRange, titleId, onClose }: DetailsProps) {
-  const h = nameHistory(entry);
+export function PopularityDetails({ entry, babySex = "unknown", range, setRange, titleId, onClose }: DetailsProps) {
+  const h = nameHistory(entry, babySex);
   const stats = range === "all" ? entry.stats : entry.stats.slice(-RECENT_YEARS);
   const series = chartSeries(stats);
   const chart = chartGeometry(
@@ -73,7 +75,6 @@ export function PopularityDetails({ entry, range, setRange, titleId, onClose }: 
   const firstYear = entry.stats[0].year;
   const peakLabel = `${fmt(chart.peak.count)} ${chart.peak.id === "all" ? "" : `${SERIES[chart.peak.id].label} `}ב-${chart.peak.year}`;
   const chartLabel = `מספר ה${series.map((s) => SERIES[s.id].label).join(" וה")} בשם ${entry.nameHe} בכל שנה מ-${stats[0].year} עד ${h.latest.year}. השיא: ${peakLabel}.`;
-  const rankList = entry.sexRatio >= 0.5 ? "בבנים" : "בבנות";
 
   return (
     <div className="flex flex-col gap-4">
@@ -94,8 +95,13 @@ export function PopularityDetails({ entry, range, setRange, titleId, onClose }: 
       </div>
 
       <dl className="grid grid-cols-3 gap-2 text-center">
-        <Tile value={h.counted ? fmt(h.latest.count) : `פחות מ-${HIDDEN_BELOW}`} label={`תינוקות ב-${h.latest.year}`} />
-        <Tile value={h.counted ? String(h.latest.rank) : "—"} label={h.counted ? `מקום ${rankList}` : "לא ברשימה"} />
+        {h.recent ? (
+          // The CBS hides counts under 5 a year, so 0 means very few, not none.
+          <Tile value={h.recent.count > 0 ? fmt(h.recent.count) : "מעט מאוד"} label={h.recent.label} />
+        ) : (
+          <Tile value={h.counted ? fmt(h.latest.count) : `פחות מ-${HIDDEN_BELOW}`} label={`תינוקות ב-${h.latest.year}`} />
+        )}
+        <Tile value={h.ranked ? String(h.rank) : "—"} label={h.ranked ? `מקום ${h.rankList} בשנים האחרונות` : "נדיר מאוד"} />
         <Tile value={String(h.peak.year)} label="שנת השיא" accent />
       </dl>
 
@@ -179,10 +185,8 @@ export function PopularityDetails({ entry, range, setRange, titleId, onClose }: 
             <h3 className="text-[15px] font-semibold">בנים או בנות?</h3>
             {nameSex(entry) === "unisex" && <span className="rounded-full bg-lavender-soft px-2.5 py-0.5 text-xs font-semibold text-lavender-dark">יוניסקס</span>}
           </div>
-          <div className="grid grid-cols-[4rem_1fr] items-center gap-x-2.5 gap-y-1.5 text-xs">
-            {h.counted && h.latestShare && (
-              <ShareRow label={`ב-${h.latest.year}`} share={h.latestShare} counts={{ boys: h.latest.boys!, girls: h.latest.count - h.latest.boys! }} />
-            )}
+          <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-2.5 gap-y-1.5 text-xs">
+            {h.recentShare && <ShareRow label="בשנים האחרונות" share={h.recentShare} counts={{ boys: h.recentShare.boys, girls: h.recentShare.girls }} />}
             <ShareRow label={`מאז ${firstYear}`} share={h.allTimeShare} />
           </div>
         </section>

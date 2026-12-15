@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { Copyright } from "@/components/ui";
-import { APP_NAME, TERMS_VERSION } from "@/lib/constants";
+import { TERMS_VERSION } from "@/lib/constants";
 
-export const metadata = { title: `תנאי שימוש | ${APP_NAME}` };
+export const metadata = {
+  title: "תנאי שימוש",
+  description: "תנאי השימוש ומדיניות הפרטיות של ShemMatch, אפליקציה לבחירת שם לתינוק.",
+  alternates: { canonical: "/terms" },
+};
 
 /** Draft wording. A lawyer licensed in Israel reviews it before launch. */
 export default function TermsPage() {
