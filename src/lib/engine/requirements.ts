@@ -77,24 +77,6 @@ export function dueDateFit(entry: NameEntry, ctx: MatchContext): Check | null {
   return { fit: "not_met", detail: "אין לו קשר לתאריך הלידה" };
 }
 
-/** Below this many names linked to the due date, the parent is told the pool is small. */
-export const FEW_DUE_NAMES = 15;
-
-/** Says plainly when few names in the pool meet the due date wish, for example "יש לנו רק 8 שמות שקשורים לפסח". */
-export function dueDateNotice(names: NameEntry[], req: Pick<RoundRequest, "babySex" | "chips" | "dueDerived">): string | null {
-  const due = req.dueDerived;
-  if (!req.chips.dueDateLink || !due) return null;
-  // Counts only what the message names (the holiday or month, and the season), among names for this baby's sex.
-  const named = linkCodes([due.holiday ?? due.hebrewMonth, due.season]);
-  const otherSex = req.babySex === "girl" ? "boy" : req.babySex === "boy" ? "girl" : null;
-  const count = names.filter((n) => nameSex(n) !== otherSex && linkCodes(n.tags.links).some((c) => named.includes(c))).length;
-  if (count >= FEW_DUE_NAMES) return null;
-  const to = `ל${dueHeadline(due)} או ל${due.season}`;
-  if (count === 0) return `אין לנו עדיין שמות שקשורים ${to}.`;
-  if (count === 1) return `יש לנו רק שם אחד שקשור ${to}.`;
-  return `יש לנו רק ${count} שמות שקשורים ${to}.`;
-}
-
 /** Chips where a partial fit earns nothing: a name linked to another holiday does not answer the wish. */
 const NO_PARTIAL_CREDIT: ChipId[] = ["dueDateLink"];
 

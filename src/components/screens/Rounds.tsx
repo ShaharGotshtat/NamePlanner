@@ -33,6 +33,10 @@ const nextRoundKey = (s: AppState) => `${s.pass}:${s.rounds.filter((r) => r.pass
 /** The next round is fetched once every name but the last has a vote, so it misses only one vote. */
 const PREFETCH_VOTES_LEFT = 1;
 
+/** The header when all the names that fit the Musts make a single round. */
+const onlyMatches = (count: number) =>
+  count === 1 ? "מצאנו רק שם אחד שמתאים בול" : `מצאנו רק ${count} שמות שמתאימים בול`;
+
 type RoundResult = Awaited<ReturnType<typeof fetchRound>>;
 
 export function Rounds() {
@@ -54,11 +58,13 @@ export function Rounds() {
 
   const round = currentRound(state);
   const roundNumber = state.rounds.filter((r) => r.pass === state.pass).length;
+  // Fewer rounds when few names fit the Musts. A round saved before the server sent the count has 3.
+  const totalRounds = round?.totalRounds ?? ROUNDS_PER_PASS;
   const allowNotes = !state.freeTextDisabled;
 
   const addRound = useCallback(
-    ({ suggestions, token, notice }: RoundResult) =>
-      update((s) => ({ token, rounds: [...s.rounds, { pass: s.pass, suggestions, completed: false, notice }] })),
+    ({ suggestions, token, rounds: totalRounds }: RoundResult) =>
+      update((s) => ({ token, rounds: [...s.rounds, { pass: s.pass, suggestions, completed: false, totalRounds }] })),
     [update],
   );
 
@@ -86,7 +92,7 @@ export function Rounds() {
   }, [round, loadRound, notesPending, state]);
 
   const votes = round ? round.suggestions.filter((x) => state.ratings[x.name.id]?.verdict).length : 0;
-  const lastOfPass = roundNumber >= ROUNDS_PER_PASS;
+  const lastOfPass = roundNumber >= totalRounds;
   useEffect(() => {
     if (!round || lastOfPass || notesPending || votes < round.suggestions.length - PREFETCH_VOTES_LEFT) return;
     const token = state.token;
@@ -163,7 +169,7 @@ export function Rounds() {
     });
     const newNotes = roundNote.trim() ? [`על הסבב: ${roundNote.trim()}`] : [];
 
-    const finishedPass = roundNumber >= ROUNDS_PER_PASS;
+    const finishedPass = roundNumber >= totalRounds;
     const completed = { rounds: state.rounds.map((r) => (r === round ? { ...r, completed: true } : r)) };
     let patch: Partial<AppState> = { ...completed, ...(finishedPass ? { step: "summary" as const } : {}) };
 
@@ -258,18 +264,10 @@ export function Rounds() {
         <div className="flex items-center gap-2">
           <Mascot key={lastVerdict ?? "start"} mood={HEADER_MOOD[lastVerdict ?? "start"]} size={44} className="animate-mascot-pop" />
           <h1 className="font-display text-lg font-semibold focus:outline-none">
-            סבב {roundNumber} מתוך {ROUNDS_PER_PASS}
+            {totalRounds > 1 ? `סבב ${roundNumber} מתוך ${totalRounds}` : onlyMatches(round.suggestions.length)}
           </h1>
         </div>
       </div>
-      {roundNumber === 1 && state.profile?.summary && (
-        <p className="mb-4 rounded-xl bg-lavender-soft px-3 py-2 text-xs">{state.profile.summary}</p>
-      )}
-      {roundNumber > 1 && state.profile?.notesSummary && (
-        <p className="mb-4 rounded-xl bg-lavender-soft px-3 py-2 text-xs">{state.profile.notesSummary}</p>
-      )}
-      {roundNumber === 1 && round.notice && <p className="mb-4 rounded-xl bg-lavender-soft px-3 py-2 text-xs">{round.notice}</p>}
-
 
       <div className="grid grid-cols-2 gap-2.5">
         {round.suggestions.map((x, i) => (
@@ -303,7 +301,7 @@ export function Rounds() {
       )}
 
       <Button className="mt-6 w-full py-4 text-lg" disabled={!allRated} onClick={next}>
-        {roundNumber >= ROUNDS_PER_PASS ? "לסיכום" : "לסבב הבא"}
+        {lastOfPass ? "לסיכום" : "לסבב הבא"}
       </Button>
 
       {details && (

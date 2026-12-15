@@ -25,8 +25,8 @@ export interface RoundState {
   completed: boolean;
   /** The names of this round whose cards were turned face up, in any order, so a reload keeps the board. */
   flipped?: number[];
-  /** A line from the server about this round, such as few names fitting the due date. */
-  notice?: string | null;
+  /** Rounds in this search, from the server: fewer than ROUNDS_PER_PASS when few names fit the Musts. */
+  totalRounds?: number;
 }
 
 /** Everything the parent enters. It lives only in this browser's local storage. */
