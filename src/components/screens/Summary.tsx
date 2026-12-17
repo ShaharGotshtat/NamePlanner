@@ -281,7 +281,11 @@ function OurPickCard({
           <InfoIcon />
         </button>
       </div>
-      <h2 className="font-display text-4xl leading-tight font-semibold">{s.name.niqqud}</h2>
+      <h2 className="font-display text-4xl leading-tight font-semibold">
+        <button type="button" onClick={() => setInfoOpen(true)} aria-haspopup="dialog" className="-mx-1 rounded-lg px-1 text-start hover:text-lavender-dark">
+          {s.name.niqqud}
+        </button>
+      </h2>
       {s.reason && <p className="text-sm">{s.reason}</p>}
       {liked ? (
         <p className="mt-2 flex items-center gap-2 text-sm font-medium text-rose-deep" role="status">
