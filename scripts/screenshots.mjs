@@ -123,6 +123,15 @@ const SCREENS = {
     await p.waitForTimeout(350); // the sheet's slide-in animation
     return { fullPage: false };
   },
+  // Tapping the name itself opens the same details sheet as ⓘ.
+  'name-tap': async (p) => {
+    await toBoard(p);
+    await flipCards(p, 2);
+    await p.locator('section h2 button').first().click(T);
+    await p.getByText('גרף ונתונים').waitFor(T);
+    await p.waitForTimeout(350); // the sheet's slide-in animation
+    return { fullPage: false };
+  },
   'graph': async (p) => {
     await SCREENS['name-card'](p);
     await p.getByText('גרף ונתונים').click(T);
