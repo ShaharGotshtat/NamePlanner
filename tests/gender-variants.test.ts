@@ -14,11 +14,9 @@ describe("the other-sex form of a sibling's or parent's name", () => {
   it("is never offered for a sibling, in either direction", () => {
     expect(withFamily("girl", [sibling("דניאל")])).not.toContain("דניאלה");
     expect(withFamily("girl", [sibling("גבריאל")])).not.toContain("גבריאלה");
-    expect(withFamily("girl", [sibling("נועם")])).not.toContain("נעמה");
     expect(withFamily("girl", [sibling("אלון")])).not.toContain("אלונה");
     expect(withFamily("boy", [sibling("דניאלה")])).not.toContain("דניאל");
     expect(withFamily("boy", [sibling("יהודית")])).not.toContain("יהודה");
-    expect(withFamily("boy", [sibling("נעמה")])).not.toContain("נועם");
   });
 
   it("is never offered for a parent", () => {
@@ -36,6 +34,7 @@ describe("the other-sex form of a sibling's or parent's name", () => {
   it("leaves names that only look alike", () => {
     expect(withFamily("girl", [sibling("חן")])).toContain("חנה");
     expect(withFamily("girl", [sibling("דין")])).toContain("דינה");
+    expect(withFamily("girl", [sibling("נועם")])).toContain("נעמה");
   });
 
   it("pairs every name ending in אל with its אלה form", () => {

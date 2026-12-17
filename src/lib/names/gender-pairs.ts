@@ -3,7 +3,7 @@ import { normalizeHebrew } from "./features";
 /**
  * A man's name and the woman's name made from it. A sibling or parent with one of them rules out the
  * other, like the same name would (דניאל and דניאלה). Names that only look alike but are separate names
- * are left out on purpose: חן/חנה, דין/דינה, רן/רנה, מורי/מוריה, אל/אלה, נחל/נחלה, בר/ברית, ברק/ברקת.
+ * are left out on purpose: חן/חנה, דין/דינה, רן/רנה, מורי/מוריה, אל/אלה, נחל/נחלה, בר/ברית, ברק/ברקת, נועם/נעמה.
  * Names ending in אל need no row: אל and אלה always pair (see genderCounterparts).
  */
 const PAIRS: ReadonlyArray<readonly [man: string, woman: string]> = [
@@ -53,7 +53,6 @@ const PAIRS: ReadonlyArray<readonly [man: string, woman: string]> = [
   ["לביא", "לביאה"],
   ["ליאור", "ליאורה"],
   ["מאיר", "מאירה"],
-  ["נועם", "נעמה"],
   ["ניק", "ניקה"],
   ["עדין", "עדינה"],
   ["עמית", "עמיתה"],
@@ -80,7 +79,7 @@ for (const [man, woman] of PAIRS) {
   COUNTERPARTS.set(w, [...(COUNTERPARTS.get(w) ?? []), m]);
 }
 
-/** The other-sex forms of a name, normalized: דניאל → דניאלה, גבריאלה → גבריאל, נועם → נעמה. */
+/** The other-sex forms of a name, normalized: דניאל → דניאלה, גבריאלה → גבריאל. */
 export function genderCounterparts(name: string): string[] {
   const key = normalizeHebrew(name);
   const out = [...(COUNTERPARTS.get(key) ?? [])];
