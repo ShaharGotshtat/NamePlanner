@@ -28,6 +28,8 @@ alter table names add column if not exists biblical_ref_of text;
 alter table names add column if not exists style_axes jsonb;
 -- Place among boys and among girls in the last few CBS years together: {from, to, boy, girl}. Null in old rows.
 alter table names add column if not exists recent_ranks jsonb;
+-- False for a name kept for search and name pages but not proposed in the game.
+alter table names add column if not exists name_in_game boolean not null default true;
 
 create table if not exists daily_spend (
   date        date primary key,
