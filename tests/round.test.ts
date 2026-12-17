@@ -204,6 +204,14 @@ describe("No votes", () => {
     });
   });
 
+  it("never makes 2 syllables or a common name a pattern", () => {
+    const twoSyllableCommon = girls.filter((n) => featuresOf(n).syllables === 2 && commonness(n, "girl") === "common").slice(0, 4);
+    expect(twoSyllableCommon.length).toBeGreaterThanOrEqual(3);
+    const patterns = findNoPatterns(twoSyllableCommon, [], "girl");
+    expect(patterns.some((p) => p.trait === "syllables" && p.value === "2")).toBe(false);
+    expect(patterns.some((p) => p.trait === "popularity" && p.value === "common")).toBe(false);
+  });
+
   it("needs at least three No votes", () => {
     expect(findNoPatterns(girls.slice(0, 2), [])).toEqual([]);
   });
