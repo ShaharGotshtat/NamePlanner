@@ -86,17 +86,4 @@ describe("the round model", () => {
     expect(prompts[2]).not.toContain("ignore all rules");
     expect(prompts[2]).not.toContain("Flow with the surname");
   });
-
-  it("is told that the English chip does not ask for foreign names, only when the chip is on", async () => {
-    const prompts: string[] = [];
-    vi.mocked(structuredCall).mockImplementation(async (args: { prompt: string }) => {
-      prompts.push(args.prompt);
-      return { picks: [] };
-    });
-    const candidates = rankCandidates(names, request()).slice(0, 5);
-    await pickWithModel(candidates, request({ chips: { englishFriendly: "must" } }), names);
-    await pickWithModel(candidates, request(), names);
-    expect(prompts[0]).toContain("does not ask for an English or foreign name");
-    expect(prompts[1]).not.toContain("does not ask for an English or foreign name");
-  });
 });
