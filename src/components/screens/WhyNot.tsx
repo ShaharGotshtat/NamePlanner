@@ -1,10 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { personalNoReason } from "@/lib/constants";
 import { inputClass } from "../ui";
 
 /** One-tap reasons for a No. Each one is sent with the vote as its note. */
 export const WHY_NOT_REASONS = ["פשוט לא אוהבים", "נפוץ מדי", "מיושן מדי"];
+
+/** The same reasons for a whole round, offered above the round note. */
+export const ROUND_REASONS = ["נפוצים מדי", "מיושנים מדי"];
 
 const chip = "min-h-11 rounded-full border-2 px-4 text-sm font-medium transition-colors";
 
@@ -69,7 +73,7 @@ export function WhyNot({ nameHe, allowNotes, onTaken, onReason, onClose }: Props
               תפוס אצלנו במשפחה
             </button>
             {allowNotes &&
-              WHY_NOT_REASONS.map((reason) => (
+              [...WHY_NOT_REASONS, personalNoReason(nameHe)].map((reason) => (
                 <button key={reason} className={`${chip} border-line bg-white hover:border-lavender-dark/50`} onClick={() => onReason(reason)}>
                   {reason}
                 </button>

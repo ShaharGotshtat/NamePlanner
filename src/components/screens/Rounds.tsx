@@ -4,14 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { errorIdOf, fetchRound, withErrorId } from "@/lib/client/api";
 import { Prefetch } from "@/lib/client/prefetch";
 import { inputKey, runCheck } from "@/lib/client/preferences";
-import { roundRequest, useApp, type AppState } from "@/lib/client/state";
+import { isPersonalNo, roundRequest, useApp, type AppState } from "@/lib/client/state";
 import { ROUNDS_PER_PASS } from "@/lib/constants";
 import type { NameNote, Verdict } from "@/lib/types";
 import { Mascot, ThinkingMascot, type MascotMood } from "../Mascot";
-import { Button, inputClass } from "../ui";
+import { Button, inputClass, Toggle } from "../ui";
 import { NameDetailsSheet } from "./NameDetailsSheet";
 import { RoundCard } from "./RoundCard";
-import { WhyNot } from "./WhyNot";
+import { ROUND_REASONS, WhyNot } from "./WhyNot";
 
 /** The header mascot mirrors the latest vote in this round. */
 const HEADER_MOOD: Record<Verdict | "start", MascotMood> = {
@@ -45,6 +45,8 @@ export function Rounds() {
   // Set when a round fails to load; holds the server's error ID when there is one.
   const [error, setError] = useState<{ errorId: string | null } | null>(null);
   const [roundNote, setRoundNote] = useState("");
+  // Reason chips picked for the whole round. They go out with the round note, before its text.
+  const [roundReasons, setRoundReasons] = useState<string[]>([]);
   const [lastVerdict, setLastVerdict] = useState<Verdict | null>(null);
   const requested = useRef(false);
   const prefetch = useRef(new Prefetch<RoundResult>());
@@ -161,13 +163,16 @@ export function Rounds() {
 
   const next = async () => {
     if (!round) return;
-    // Each note goes with its vote, so a note on a No is read as something to avoid.
+    // Each note goes with its vote, so a note on a No is read as something to avoid. "There is an X I
+    // hate" is about a person, not a taste, so it is not read: the round request marks that No instead.
     const cardNotes = round.suggestions.flatMap((x): NameNote[] => {
       const { verdict, note } = state.ratings[x.name.id] ?? {};
       const text = note?.trim();
+      if (isPersonalNo(state, x.name.id)) return [];
       return text && verdict && verdict !== "taken" ? [{ nameId: x.name.id, verdict, note: text }] : [];
     });
-    const newNotes = roundNote.trim() ? [`על הסבב: ${roundNote.trim()}`] : [];
+    const roundText = [roundReasons.join(", "), roundNote.trim()].filter(Boolean).join(". ");
+    const newNotes = roundText ? [`על הסבב: ${roundText}`] : [];
 
     const finishedPass = roundNumber >= totalRounds;
     const completed = { rounds: state.rounds.map((r) => (r === round ? { ...r, completed: true } : r)) };
@@ -196,6 +201,7 @@ export function Rounds() {
     }
 
     setRoundNote("");
+    setRoundReasons([]);
     setLastVerdict(null);
     setWhyNotId(null);
     whyNotNotes.current.clear();
@@ -290,14 +296,27 @@ export function Rounds() {
       </div>
 
       {allRated && allowNotes && (
-        <input
-          className={`${inputClass} mt-4 text-base sm:text-sm`}
-          maxLength={200}
-          value={roundNote}
-          onChange={(e) => setRoundNote(e.target.value)}
-          placeholder="הערה על כל הסבב (למשל: כולם מיושנים מדי)"
-          aria-label="הערה על הסבב"
-        />
+        <section aria-label="על כל הסבב" className="mt-4">
+          <h2 className="text-sm font-medium text-ink-soft">על כל הסבב (לא חובה):</h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {ROUND_REASONS.map((reason) => {
+              const on = roundReasons.includes(reason);
+              return (
+                <Toggle key={reason} selected={on} onClick={() => setRoundReasons((rs) => (on ? rs.filter((r) => r !== reason) : [...rs, reason]))}>
+                  {reason}
+                </Toggle>
+              );
+            })}
+          </div>
+          <input
+            className={`${inputClass} mt-2 text-base sm:text-sm`}
+            maxLength={200}
+            value={roundNote}
+            onChange={(e) => setRoundNote(e.target.value)}
+            placeholder="סיבה אחרת או הערה על הסבב"
+            aria-label="הערה על הסבב"
+          />
+        </section>
       )}
 
       <Button className="mt-6 w-full py-4 text-lg" disabled={!allRated} onClick={next}>

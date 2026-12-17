@@ -48,7 +48,8 @@ function signalsFor(names: NameEntry[], req: RoundRequest): Signals {
     // A No never pushes similar names down by itself: its note becomes an avoid wish through the
     // free-text parser, and from 3 No votes their shared traits count (see no-patterns.ts).
     if (r.verdict === "no") {
-      noEntries.push(entry);
+      // A No for a person they know says nothing about the style, so it is left out of the patterns.
+      if (!r.personal) noEntries.push(entry);
       continue;
     }
     if (r.verdict === "interesting") interestingEntries.push(entry);

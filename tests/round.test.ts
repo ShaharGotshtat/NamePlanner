@@ -154,6 +154,14 @@ describe("No votes", () => {
     }
   });
 
+  it("leaves a No for someone they know (personal) out of the shared traits", () => {
+    const sameEnding = girls.filter((n) => normalizeHebrew(n.nameHe).endsWith("ה")).slice(0, 3);
+    const ratings = sameEnding.map((n, i) => ({ nameId: n.id, verdict: "no" as const, ...(i === 0 ? { personal: true } : {}) }));
+    const req = request({ shownIds: sameEnding.map((n) => n.id) });
+    const before = new Map(rankCandidates(names, req).map((c) => [c.entry.id, c.score]));
+    for (const c of rankCandidates(names, { ...req, ratings })) expect(c.score).toBe(before.get(c.entry.id));
+  });
+
   it("ignores a trait that a name marked Interesting also has", () => {
     const sameEnding = girls.filter((n) => normalizeHebrew(n.nameHe).endsWith("ה")).slice(0, 4);
     const patterns = findNoPatterns(sameEnding.slice(0, 3), [sameEnding[3]]);

@@ -15,6 +15,7 @@ import type {
 import { forgetAnalytics, newRun } from "./analytics";
 import { usableChips } from "./chip-levels";
 import { CHIP_IDS } from "@/lib/engine/chips";
+import { personalNoReason } from "@/lib/constants";
 import { clearJourney, describeChange, track } from "./journey";
 
 export type Step = "welcome" | "family" | "preferences" | "rounds" | "summary";
@@ -197,6 +198,14 @@ export const shownIds = (s: AppState) => s.rounds.flatMap((r) => r.suggestions.m
 export const shownSuggestions = (s: AppState) => s.rounds.flatMap((r) => r.suggestions);
 
 /** The names on the summary: every name shown in the rounds, plus our pick once it got a vote. */
+/** A No whose reason is the "there is an X I hate" chip, unchanged. */
+export function isPersonalNo(s: AppState, nameId: number): boolean {
+  const { verdict, note } = s.ratings[nameId] ?? {};
+  if (verdict !== "no" || !note) return false;
+  const name = s.rounds.flatMap((r) => r.suggestions).find((x) => x.name.id === nameId)?.name.nameHe;
+  return !!name && note === personalNoReason(name);
+}
+
 export function summarySuggestions(s: AppState): Suggestion[] {
   const shown = shownSuggestions(s);
   const pick = s.ourPick?.suggestion;
@@ -234,7 +243,7 @@ export function roundRequest(s: AppState): RoundRequest {
     profile: s.profile,
     namesWeLike: s.namesWeLike,
     declined: declinedNames(s),
-    ratings: Object.values(s.ratings).map(({ nameId, verdict }) => ({ nameId, verdict })),
+    ratings: Object.values(s.ratings).map(({ nameId, verdict }) => ({ nameId, verdict, ...(isPersonalNo(s, nameId) ? { personal: true } : {}) })),
     shownIds: shownIds(s),
   };
 }
