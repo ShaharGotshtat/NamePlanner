@@ -1,6 +1,6 @@
 import type { NameEntry, NameSex, RoundRequest, Suggestion } from "@/lib/types";
 import { ROUNDS_PER_PASS } from "@/lib/constants";
-import { findByName, fitsBabySex, nameInGame, nameSex } from "@/lib/names/catalog";
+import { findByName, fitsBabySex, nameSex } from "@/lib/names/catalog";
 import { normalizeHebrew } from "@/lib/names/features";
 import { genderCounterparts } from "@/lib/names/gender-pairs";
 import { evaluate, matchContext, type Evaluation, type MatchContext } from "./requirements";
@@ -119,14 +119,17 @@ function blockedByName(names: NameEntry[], req: RoundRequest): (n: NameEntry) =>
   return (n) => [n.nameHe, ...(n.variants ?? [])].some((s) => blocked.has(normalizeHebrew(s)));
 }
 
-/** Hard rules first (sex, family names, names already shown or declined, Musts), then the heuristic score. */
-export function rankCandidates(names: NameEntry[], req: RoundRequest): Candidate[] {
+/**
+ * Hard rules first (sex, family names, names already shown or declined, Musts), then the heuristic score.
+ * Only the game names are ranked; family, liked and voted names are looked up in the full list.
+ */
+export function rankCandidates(gameNames: NameEntry[], req: RoundRequest, allNames: NameEntry[] = gameNames): Candidate[] {
   const blockedIds = new Set([...req.shownIds, ...req.ratings.map((r) => r.nameId)]);
-  const isBlocked = blockedByName(names, req);
-  const signals = signalsFor(names, req);
+  const isBlocked = blockedByName(allNames, req);
+  const signals = signalsFor(allNames, req);
 
-  const passing = names
-    .filter((n) => nameInGame(n) && fitsBabySex(n, req.babySex) && !blockedIds.has(n.id) && !isBlocked(n))
+  const passing = gameNames
+    .filter((n) => fitsBabySex(n, req.babySex) && !blockedIds.has(n.id) && !isBlocked(n))
     .map((n) => score(n, req, signals))
     .filter((c): c is Candidate => c !== null)
     .sort(byScore);
@@ -141,12 +144,12 @@ export function rankCandidates(names: NameEntry[], req: RoundRequest): Candidate
  * spread over the rounds: 7 names make rounds of 3, 3 and 1. Counted before anything was shown, so it
  * stays the same through the search.
  */
-export function roundPlanFor(names: NameEntry[], req: RoundRequest): { size: number; rounds: number } {
-  const isBlocked = blockedByName(names, req);
-  const ctx = matchContext(req, names);
+export function roundPlanFor(gameNames: NameEntry[], req: RoundRequest, allNames: NameEntry[] = gameNames): { size: number; rounds: number } {
+  const isBlocked = blockedByName(allNames, req);
+  const ctx = matchContext(req, allNames);
   let pool = 0;
-  for (const n of names) {
-    if (!nameInGame(n) || !fitsBabySex(n, req.babySex) || isBlocked(n) || !evaluate(n, req, ctx).mustsMet) continue;
+  for (const n of gameNames) {
+    if (!fitsBabySex(n, req.babySex) || isBlocked(n) || !evaluate(n, req, ctx).mustsMet) continue;
     if (++pool >= ROUND_SIZE * ROUNDS_PER_PASS) return { size: ROUND_SIZE, rounds: ROUNDS_PER_PASS };
   }
   if (pool <= ROUND_SIZE) return { size: Math.max(1, pool), rounds: 1 };
@@ -154,7 +157,8 @@ export function roundPlanFor(names: NameEntry[], req: RoundRequest): { size: num
   return { size, rounds: Math.max(1, Math.ceil(pool / size)) };
 }
 
-export const roundSizeFor = (names: NameEntry[], req: RoundRequest): number => roundPlanFor(names, req).size;
+export const roundSizeFor = (gameNames: NameEntry[], req: RoundRequest, allNames: NameEntry[] = gameNames): number =>
+  roundPlanFor(gameNames, req, allNames).size;
 
 /** Unknown sex: one of each, plus slots open to any sex. */
 const SLOTS_FOR_UNKNOWN: (NameSex | null)[] = ["boy", "girl", "unisex", null, null, null];
@@ -224,6 +228,6 @@ export function toSuggestion(c: Candidate, reason: string): Suggestion {
  * Our pick, offered when every name shown got a No: one more name, never shown before. It is the best
  * fit of the next round's candidate pool (the names the model would choose from), after all the Nos.
  */
-export function chooseOurPick(names: NameEntry[], req: RoundRequest): Candidate | null {
-  return rankCandidates(names, req).slice(0, MODEL_CANDIDATES)[0] ?? null;
+export function chooseOurPick(gameNames: NameEntry[], req: RoundRequest, allNames: NameEntry[] = gameNames): Candidate | null {
+  return rankCandidates(gameNames, req, allNames).slice(0, MODEL_CANDIDATES)[0] ?? null;
 }

@@ -8,15 +8,15 @@ import { normalizeHebrew } from "@/lib/names/features";
 import { byName, names, request } from "./fixtures";
 
 describe("rankCandidates", () => {
-  it("never proposes a name that is out of the game, but still finds it as a family name", () => {
-    const out = (nameHe: string) => names.map((n) => (n.nameHe === nameHe ? { ...n, nameInGame: false } : n));
-    const ids = (list: typeof names, req = request({ babySex: "girl" })) => rankCandidates(list, req).map((c) => c.entry.nameHe);
+  it("ranks only the game names, and looks up family names in the full list", () => {
+    const without = (nameHe: string) => names.filter((n) => n.nameHe !== nameHe);
+    const ids = (game: typeof names, req = request({ babySex: "girl" })) => rankCandidates(game, req, names).map((c) => c.entry.nameHe);
     expect(ids(names)).toContain("תמר");
-    expect(ids(out("תמר"))).not.toContain("תמר");
-    const pool = (list: typeof names) => roundPlanFor(list, request({ babySex: "girl", chips: { notTop20: "must" } }));
-    expect(pool(names.map((n) => ({ ...n, nameInGame: false })))).toEqual({ size: 1, rounds: 1 });
-    const sibling = request({ babySex: "boy", family: [{ name: "דוד", relation: "sibling" }] });
-    expect(ids(out("דוד"), sibling)).toEqual(ids(names, sibling));
+    expect(ids(without("תמר"))).not.toContain("תמר");
+    expect(roundPlanFor([byName("תמר")], request({ babySex: "girl" }), names)).toEqual({ size: 1, rounds: 1 });
+    // Family names are looked up in the full list, also when they are out of the game.
+    const sibling = request({ babySex: "girl", family: [{ name: "דוד", relation: "sibling" }] });
+    expect(ids(without("דוד"), sibling)).toEqual(ids(names, sibling));
   });
 
   it("never suggests a close family name, a shown name, or a name of the wrong sex", () => {
