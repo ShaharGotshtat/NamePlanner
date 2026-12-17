@@ -1,4 +1,4 @@
-import { inGame } from "@/lib/names/catalog";
+import { nameInGame } from "@/lib/names/catalog";
 import type { NameEntry } from "@/lib/types";
 import { getStore } from "./store";
 
@@ -8,7 +8,7 @@ let cache: { names: NameEntry[]; gameNames: NameEntry[]; loadedAt: number } | un
 async function load() {
   if (!cache || Date.now() - cache.loadedAt > CACHE_MS) {
     const names = await getStore().loadNames();
-    cache = { names, gameNames: names.filter(inGame), loadedAt: Date.now() };
+    cache = { names, gameNames: names.filter(nameInGame), loadedAt: Date.now() };
   }
   return cache;
 }

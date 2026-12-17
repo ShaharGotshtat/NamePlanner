@@ -88,7 +88,7 @@ export interface NameEntry {
   };
   stats: YearStat[];
   /** False for a name kept in the list (search, name pages, lookups) but not proposed in the game. Missing means in the game. */
-  inGame?: boolean;
+  nameInGame?: boolean;
   /** Missing until the scores are loaded; comparisons then fall back to the coarse style tag. */
   styleAxes?: StyleAxes;
   /** Place among boys and among girls by births in the last few CBS years together. Missing in rows saved before it was added. */
