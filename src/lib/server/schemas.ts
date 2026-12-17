@@ -62,6 +62,7 @@ export const roundRequestSchema = z.object({
         nameId: z.number().int(),
         verdict: z.enum(["no", "unsure", "interesting", "taken"]),
         note: z.string().max(300).optional(),
+        personal: z.boolean().optional(),
       }),
     )
     .max(200),

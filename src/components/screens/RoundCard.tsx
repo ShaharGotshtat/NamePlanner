@@ -116,7 +116,12 @@ export function RoundCard({ suggestion, position, flipped, rating, showSex, onFl
           </svg>
         </button>
       </div>
-      <h2 className="font-display text-3xl font-semibold leading-tight">{name.niqqud}</h2>
+      <h2 className="font-display text-3xl font-semibold leading-tight">
+        {/* The name opens the same details sheet as ⓘ, a bigger target. */}
+        <button type="button" onClick={onInfo} aria-haspopup="dialog" className="-mx-1 rounded-lg px-1 text-start hover:text-lavender-dark">
+          {name.niqqud}
+        </button>
+      </h2>
       {reason && (
         <p className="truncate text-sm" title={reason}>
           {reason}

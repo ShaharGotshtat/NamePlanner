@@ -284,7 +284,7 @@ export async function pickWithModel(
   const nameById = new Map(names.map((n) => [n.id, n.nameHe]));
   const ratedNames = req.ratings
     .filter((r) => r.verdict !== "taken")
-    .map((r) => `${nameById.get(r.nameId) ?? r.nameId}: ${r.verdict}`);
+    .map((r) => `${nameById.get(r.nameId) ?? r.nameId}: ${r.verdict}${r.personal ? " (they know someone by this name they dislike; not about the style)" : ""}`);
   const patterns = noPatternsFor(names, req).map((p) => `${p.label} (${p.count} names)`);
 
   const chips = Object.entries(req.chips).map(([id, level]) => `${chipLabel(id as ChipId)} (${level})`);

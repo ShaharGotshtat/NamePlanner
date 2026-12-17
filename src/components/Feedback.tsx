@@ -3,6 +3,7 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { ApiError, errorIdOf, sendReport, withErrorId, type ReportInput } from "@/lib/client/api";
 import { useApp } from "@/lib/client/state";
+import { Mascot } from "./Mascot";
 import { Button, inputClass } from "./ui";
 
 type ReportType = ReportInput["type"];
@@ -63,8 +64,9 @@ function FeedbackDialog({ options, onClose }: { options: OpenOptions; onClose: (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
       <div className="w-full max-w-md rounded-t-3xl bg-white p-5 sm:rounded-3xl">
         {status === "sent" ? (
-          <div className="py-6 text-center">
-            <p className="font-display text-xl font-semibold">תודה! קיבלנו את ההודעה.</p>
+          <div className="py-4 text-center">
+            <Mascot mood="cheer" size={96} className="mx-auto" />
+            <p className="mt-3 font-display text-xl font-semibold">תודה! קיבלנו את ההודעה.</p>
             <Button className="mt-6" onClick={onClose}>
               חזרה
             </Button>

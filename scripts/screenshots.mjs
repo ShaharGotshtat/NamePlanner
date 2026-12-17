@@ -105,10 +105,29 @@ const SCREENS = {
     await p.waitForTimeout(600); // the bar's flip-in animation
     return { fullPage: false };
   },
+  // Every card voted: the round note (and its reason chips) shows above the next-round button.
+  'round-voted': async (p) => {
+    await toBoard(p);
+    await flipCards(p, 6);
+    for (let k = 0; k < 6; k++) await p.locator('section').nth(k).getByRole('radio', { name: MIXED[k], exact: true }).click(T);
+    await p.getByLabel('הערה על הסבב').waitFor(T);
+    await p.getByRole('button', { name: 'סגירה' }).click(T); // the last No's "why not?" bar
+    const chip = p.getByRole('button', { name: 'מיושנים מדי' });
+    if (await chip.count()) { await chip.click(T); await p.locator('[aria-pressed=true]').waitFor(T); await p.waitForTimeout(250); /* the color transition */ }
+  },
   'name-card': async (p) => {
     await toBoard(p);
     await flipCards(p, 1);
     await p.getByRole('button', { name: /^כל הפרטים על/ }).first().click(T);
+    await p.getByText('גרף ונתונים').waitFor(T);
+    await p.waitForTimeout(350); // the sheet's slide-in animation
+    return { fullPage: false };
+  },
+  // Tapping the name itself opens the same details sheet as ⓘ.
+  'name-tap': async (p) => {
+    await toBoard(p);
+    await flipCards(p, 2);
+    await p.locator('section h2 button').first().click(T);
     await p.getByText('גרף ונתונים').waitFor(T);
     await p.waitForTimeout(350); // the sheet's slide-in animation
     return { fullPage: false };
