@@ -1,13 +1,14 @@
 import type { BabySex, NameEntry } from "@/lib/types";
 import { featuresOf } from "@/lib/names/catalog";
 import { commonness, COMMONNESS_LABELS, type Commonness } from "@/lib/names/commonness";
+import { hasHebrewSource } from "./requirements";
 
 /** Below this many No votes there is too little to tell a pattern from chance. */
 export const MIN_NO_VOTES = 3;
 /** Share of the No names that must have the trait: 3 of 3, 3 of 4, 4 of 5. */
 const MIN_SHARE = 0.75;
 
-export type PatternTrait = "ending" | "syllables" | "length" | "origin" | "style" | "theme" | "popularity";
+export type PatternTrait = "ending" | "syllables" | "length" | "origin" | "source" | "style" | "theme" | "popularity";
 
 export interface NoPattern {
   trait: PatternTrait;
@@ -24,6 +25,7 @@ const LABELS: Record<PatternTrait, (value: string) => string> = {
   syllables: (v) => `${v} הברות`,
   length: (v) => ({ short: "שם קצר", medium: "שם באורך בינוני", long: "שם ארוך" })[v] ?? v,
   origin: (v) => `מקור: ${v}`,
+  source: () => "שם לועזי",
   style: (v) => `סגנון: ${v}`,
   theme: (v) => `נושא: ${v}`,
   popularity: (v) => (v in COMMONNESS_LABELS ? `שם ${COMMONNESS_LABELS[v as Commonness]}` : v),
@@ -36,7 +38,10 @@ function traitsOf(entry: NameEntry, babySex: BabySex): [PatternTrait, string][] 
     ["ending", f.ending],
     ["syllables", String(f.syllables)],
     ["length", lengthBand(f.letters)],
-    ["origin", entry.origin],
+    // Hebrew and Aramaic origins never make a pattern (Shahar, 2026-12-17): most names shown are Hebrew,
+    // so a run of Hebrew Nos is chance, not a wish.
+    ...(hasHebrewSource(entry) ? [] : [["origin", entry.origin] as [PatternTrait, string]]),
+    ...(hasHebrewSource(entry) ? [] : [["source", "foreign"] as [PatternTrait, string]]),
     ["style", entry.tags.style],
     ["popularity", commonness(entry, babySex)],
     ...entry.tags.meaningCategories.map((c): [PatternTrait, string] => ["theme", c]),
@@ -50,6 +55,25 @@ const key = (trait: PatternTrait, value: string) => `${trait}:${value}`;
  * A trait an Interesting name also has is not what the parent is rejecting.
  */
 export function findNoPatterns(noNames: NameEntry[], interestingNames: NameEntry[], babySex: BabySex = "unknown"): NoPattern[] {
+  const foreign = foreignPattern(noNames, interestingNames);
+  return [...(foreign ? [foreign] : []), ...sharedTraits(noNames, interestingNames, babySex)];
+}
+
+/** No votes on foreign names after which foreign names all but leave the rounds (Shahar, 2026-12-17). */
+export const FOREIGN_NO_VOTES = 4;
+
+/**
+ * Foreign origins are split (english, latin, greek, other...), so Nos on לורן, אנסטסיה and מילנה share no
+ * single origin. They count as one trait, "שם לועזי": from 4 Nos on foreign names, whatever the other votes,
+ * unless a foreign name was marked Interesting. There is no Hebrew side to this rule.
+ */
+function foreignPattern(noNames: NameEntry[], interestingNames: NameEntry[]): NoPattern | null {
+  if (interestingNames.some((e) => !hasHebrewSource(e))) return null;
+  const count = noNames.filter((e) => !hasHebrewSource(e)).length;
+  return count >= FOREIGN_NO_VOTES ? { trait: "source", value: "foreign", label: LABELS.source("foreign"), count } : null;
+}
+
+function sharedTraits(noNames: NameEntry[], interestingNames: NameEntry[], babySex: BabySex): NoPattern[] {
   if (noNames.length < MIN_NO_VOTES) return [];
   const liked = new Set(interestingNames.flatMap((e) => traitsOf(e, babySex).map(([t, v]) => key(t, v))));
   const counts = new Map<string, { trait: PatternTrait; value: string; count: number }>();
@@ -62,7 +86,7 @@ export function findNoPatterns(noNames: NameEntry[], interestingNames: NameEntry
   }
   const needed = Math.max(MIN_NO_VOTES, Math.ceil(noNames.length * MIN_SHARE));
   return [...counts.entries()]
-    .filter(([k, c]) => c.value && c.count >= needed && !liked.has(k))
+    .filter(([k, c]) => c.trait !== "source" && c.value && c.count >= needed && !liked.has(k))
     .map(([, c]) => ({ ...c, label: LABELS[c.trait](c.value) }))
     .sort((a, b) => b.count - a.count);
 }

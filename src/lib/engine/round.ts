@@ -18,7 +18,8 @@ export const MODEL_CANDIDATES_FOR_FIT = 90;
 export const modelCandidatesFor = (req: Pick<RoundRequest, "chips">) =>
   req.chips.fitsSiblings || req.chips.flowsWithSurname ? MODEL_CANDIDATES_FOR_FIT : MODEL_CANDIDATES;
 
-const WEIGHTS = { want: 2, interesting: 3, unsure: 1, noPattern: -1.5, reference: 1.5, sibling: 1, diversity: 2 };
+/** foreignNo: from 4 Nos on foreign names, more than met wishes and a liked style add, so foreign names all but leave the rounds. */
+const WEIGHTS = { want: 2, interesting: 3, unsure: 1, noPattern: -1.5, foreignNo: -6, reference: 1.5, sibling: 1, diversity: 2 };
 const LIKED_MATCH = 0.6;
 /** Traits overlap (a short name is also a 2-syllable name), so a name is pushed down for at most two of them. */
 const MAX_PATTERN_HITS = 2;
@@ -77,7 +78,8 @@ function score(entry: NameEntry, req: RoundRequest, signals: Signals): Candidate
     near(signals.byVerdict.unsure) * WEIGHTS.unsure +
     near(signals.references) * WEIGHTS.reference +
     near(signals.ctx.siblings) * WEIGHTS.sibling +
-    Math.min(MAX_PATTERN_HITS, signals.noPatterns.filter((p) => matchesPattern(entry, p, req.babySex)).length) * WEIGHTS.noPattern;
+    Math.min(MAX_PATTERN_HITS, signals.noPatterns.filter((p) => p.trait !== "source" && matchesPattern(entry, p, req.babySex)).length) * WEIGHTS.noPattern +
+    (signals.noPatterns.some((p) => p.trait === "source" && matchesPattern(entry, p, req.babySex)) ? WEIGHTS.foreignNo : 0);
 
   if (liked && liked.score >= LIKED_MATCH) {
     evaluation.lines.push({
