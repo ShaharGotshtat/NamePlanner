@@ -2,6 +2,7 @@ import type { NameEntry, NameSex, RoundRequest, Suggestion } from "@/lib/types";
 import { ROUNDS_PER_PASS } from "@/lib/constants";
 import { findByName, fitsBabySex, nameSex } from "@/lib/names/catalog";
 import { normalizeHebrew } from "@/lib/names/features";
+import { genderCounterparts } from "@/lib/names/gender-pairs";
 import { evaluate, matchContext, type Evaluation, type MatchContext } from "./requirements";
 import { closest, profileOf, profileOfText, similarity, type NameProfile } from "./similarity";
 import { findNoPatterns, matchesPattern, type NoPattern } from "./no-patterns";
@@ -96,16 +97,29 @@ function score(entry: NameEntry, req: RoundRequest, signals: Signals): Candidate
 
 const byScore = (a: Candidate, b: Candidate) => b.score - a.score;
 
-/** Family names, names we like and names declined in an earlier search, in any spelling. */
-function blockedByName(req: RoundRequest): (n: NameEntry) => boolean {
+/** Relations whose names also rule out their other-sex form (a sibling דניאל rules out דניאלה). */
+const COUNTERPART_RELATIONS = new Set(["sibling", "parent"]);
+
+/**
+ * Family names, names we like and names declined in an earlier search, in any spelling. For siblings and
+ * parents the man's or woman's form of the name is blocked too, in any spelling. Grandparents and
+ * cousins are left out, since a girl named after a grandfather (דניאלה after דניאל) is a common choice.
+ */
+function blockedByName(names: NameEntry[], req: RoundRequest): (n: NameEntry) => boolean {
   const blocked = new Set([...req.family.map((f) => f.name), ...req.namesWeLike, ...req.declined].map(normalizeHebrew));
+  for (const f of req.family) {
+    if (!COUNTERPART_RELATIONS.has(f.relation)) continue;
+    const entry = findByName(names, f.name);
+    const spellings = entry ? [f.name, entry.nameHe, ...(entry.variants ?? [])] : [f.name];
+    for (const s of spellings) for (const c of genderCounterparts(s)) blocked.add(c);
+  }
   return (n) => [n.nameHe, ...(n.variants ?? [])].some((s) => blocked.has(normalizeHebrew(s)));
 }
 
 /** Hard rules first (sex, family names, names already shown or declined, Musts), then the heuristic score. */
 export function rankCandidates(names: NameEntry[], req: RoundRequest): Candidate[] {
   const blockedIds = new Set([...req.shownIds, ...req.ratings.map((r) => r.nameId)]);
-  const isBlocked = blockedByName(req);
+  const isBlocked = blockedByName(names, req);
   const signals = signalsFor(names, req);
 
   const passing = names
@@ -125,7 +139,7 @@ export function rankCandidates(names: NameEntry[], req: RoundRequest): Candidate
  * stays the same through the search.
  */
 export function roundPlanFor(names: NameEntry[], req: RoundRequest): { size: number; rounds: number } {
-  const isBlocked = blockedByName(req);
+  const isBlocked = blockedByName(names, req);
   const ctx = matchContext(req, names);
   let pool = 0;
   for (const n of names) {
