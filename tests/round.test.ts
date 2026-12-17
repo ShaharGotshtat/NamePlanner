@@ -160,6 +160,21 @@ describe("No votes", () => {
     expect(patterns.some((p) => p.trait === "ending" && p.value === "ה")).toBe(false);
   });
 
+  it("groups foreign names of different origins into one trait", () => {
+    // לורן, אנסטסיה, מילנה, ליז: four origins, so no single origin reaches three of four.
+    const base = girls[0];
+    const foreign = (["latin", "greek", "other", "english"] as const).map((origin, i) => ({
+      ...base,
+      id: 9000 + i,
+      origin,
+      tags: { ...base.tags, hebrewWord: false },
+    }));
+    const patterns = findNoPatterns(foreign, []);
+    expect(patterns.some((p) => p.trait === "origin")).toBe(false);
+    expect(patterns.find((p) => p.trait === "source")).toMatchObject({ value: "foreign", label: "שם לועזי", count: 4 });
+    expect(findNoPatterns(foreign.slice(0, 3), [foreign[3]]).some((p) => p.trait === "source")).toBe(false);
+  });
+
   it("needs at least three No votes", () => {
     expect(findNoPatterns(girls.slice(0, 2), [])).toEqual([]);
   });

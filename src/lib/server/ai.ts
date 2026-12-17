@@ -274,6 +274,12 @@ export function modelFitTasks(req: Pick<RoundRequest, "chips" | "family" | "surn
   return tasks.length ? `Judge these chips yourself, as our ranking ignores them:\n- ${tasks.join("\n- ")}\nWhen a pick fits one of them clearly, its reason may say so (for example: מתחבר יפה לשמות האחים).` : "";
 }
 
+/**
+ * "קל באנגלית" asks for a name that works in English too, not for a foreign name: a Hebrew name like נועה or
+ * אלה meets it as well as לורן does, and parents who tick it often have Hebrew names in mind.
+ */
+export const ENGLISH_CHIP_NOTE = `The chip ${chipLabel("englishFriendly")} means the name is easy to say and spell in English. It does not ask for an English or foreign name: a Hebrew name that works in English (נועה, אלה, תמר) meets it as well as a foreign one, so do not favour foreign names because of it.`;
+
 /** Lets the model choose among the ranked candidates. Ids outside the list are dropped. */
 export async function pickWithModel(
   candidates: Candidate[],
@@ -293,7 +299,7 @@ export async function pickWithModel(
   const prompt = `${sexInstruction(req.babySex, wantsNoUnisex(req))}
 Pick ${size} names.
 
-Parent's chips: ${chips.join(", ") || "none"}
+Parent's chips: ${chips.join(", ") || "none"}${req.chips.englishFriendly ? `\n${ENGLISH_CHIP_NOTE}` : ""}
 <parent_input>
 Parent's free-text wishes as understood: ${req.profile ? asData(req.profile.summary, 300) : "none"}
 Sibling names: ${req.family.filter((f) => f.relation === "sibling" && looksLikeName(f.name)).map((f) => asData(f.name, 60)).join(", ") || "none"}${surname ? `\nFamily surname: ${surname}` : ""}

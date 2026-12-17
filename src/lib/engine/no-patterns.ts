@@ -1,13 +1,14 @@
 import type { BabySex, NameEntry } from "@/lib/types";
 import { featuresOf } from "@/lib/names/catalog";
 import { commonness, COMMONNESS_LABELS, type Commonness } from "@/lib/names/commonness";
+import { hasHebrewSource } from "./requirements";
 
 /** Below this many No votes there is too little to tell a pattern from chance. */
 export const MIN_NO_VOTES = 3;
 /** Share of the No names that must have the trait: 3 of 3, 3 of 4, 4 of 5. */
 const MIN_SHARE = 0.75;
 
-export type PatternTrait = "ending" | "syllables" | "length" | "origin" | "style" | "theme" | "popularity";
+export type PatternTrait = "ending" | "syllables" | "length" | "origin" | "source" | "style" | "theme" | "popularity";
 
 export interface NoPattern {
   trait: PatternTrait;
@@ -24,6 +25,7 @@ const LABELS: Record<PatternTrait, (value: string) => string> = {
   syllables: (v) => `${v} הברות`,
   length: (v) => ({ short: "שם קצר", medium: "שם באורך בינוני", long: "שם ארוך" })[v] ?? v,
   origin: (v) => `מקור: ${v}`,
+  source: () => "שם לועזי",
   style: (v) => `סגנון: ${v}`,
   theme: (v) => `נושא: ${v}`,
   popularity: (v) => (v in COMMONNESS_LABELS ? `שם ${COMMONNESS_LABELS[v as Commonness]}` : v),
@@ -37,6 +39,10 @@ function traitsOf(entry: NameEntry, babySex: BabySex): [PatternTrait, string][] 
     ["syllables", String(f.syllables)],
     ["length", lengthBand(f.letters)],
     ["origin", entry.origin],
+    // Foreign origins are split (english, latin, greek, other...), so a run of Nos on לורן, אנסטסיה and מילנה
+    // shares no single origin. Only the foreign side is grouped: most names shown are Hebrew, so a run of
+    // Hebrew Nos is often chance, and origin "hebrew" already covers it.
+    ...(hasHebrewSource(entry) ? [] : [["source", "foreign"] as [PatternTrait, string]]),
     ["style", entry.tags.style],
     ["popularity", commonness(entry, babySex)],
     ...entry.tags.meaningCategories.map((c): [PatternTrait, string] => ["theme", c]),
