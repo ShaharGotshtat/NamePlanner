@@ -2,7 +2,7 @@ import { modelCandidatesFor, pickDiverse, rankCandidates, roundPlanFor, standard
 import { SERVER_ID } from "@/lib/analytics/events";
 import { pickWithModel } from "@/lib/server/ai";
 import { handler, readBody, readSession } from "@/lib/server/http";
-import { getNames } from "@/lib/server/names";
+import { getGameNames, getNames } from "@/lib/server/names";
 import { log } from "@/lib/server/request-id";
 import { roundRequestSchema } from "@/lib/server/schemas";
 import { getStore } from "@/lib/server/store";
@@ -12,9 +12,9 @@ export const POST = handler(async (request) => {
   const session = readSession(request);
   const body = await readBody(request, roundRequestSchema);
   const req = { ...body, profile: verifiedProfile(body.profile) };
-  const names = await getNames();
-  const ranked = rankCandidates(names, req);
-  const { size, rounds } = roundPlanFor(names, req);
+  const [names, gameNames] = await Promise.all([getNames(), getGameNames()]);
+  const ranked = rankCandidates(gameNames, req, names);
+  const { size, rounds } = roundPlanFor(gameNames, req, names);
 
   let reasons: Map<number, string> | null = null;
   if (ranked.length && canCallModel(session)) {
