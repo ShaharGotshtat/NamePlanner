@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseOurPick, pickDiverse, rankCandidates, ROUND_SIZE } from "@/lib/engine/round";
+import { chooseOurPick, pickDiverse, rankCandidates, ROUND_SIZE, roundPlanFor } from "@/lib/engine/round";
 import { featuresOf, nameSex } from "@/lib/names/catalog";
 import { findNoPatterns } from "@/lib/engine/no-patterns";
 import { checkText } from "@/lib/engine/requirements";
@@ -8,6 +8,17 @@ import { normalizeHebrew } from "@/lib/names/features";
 import { byName, names, request } from "./fixtures";
 
 describe("rankCandidates", () => {
+  it("never proposes a name that is out of the game, but still finds it as a family name", () => {
+    const out = (nameHe: string) => names.map((n) => (n.nameHe === nameHe ? { ...n, inGame: false } : n));
+    const ids = (list: typeof names, req = request({ babySex: "girl" })) => rankCandidates(list, req).map((c) => c.entry.nameHe);
+    expect(ids(names)).toContain("תמר");
+    expect(ids(out("תמר"))).not.toContain("תמר");
+    const pool = (list: typeof names) => roundPlanFor(list, request({ babySex: "girl", chips: { notTop20: "must" } }));
+    expect(pool(names.map((n) => ({ ...n, inGame: false })))).toEqual({ size: 1, rounds: 1 });
+    const sibling = request({ babySex: "boy", family: [{ name: "דוד", relation: "sibling" }] });
+    expect(ids(out("דוד"), sibling)).toEqual(ids(names, sibling));
+  });
+
   it("never suggests a close family name, a shown name, or a name of the wrong sex", () => {
     const req = request({
       babySex: "boy",

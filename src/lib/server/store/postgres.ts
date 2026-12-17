@@ -20,6 +20,8 @@ interface NameRow {
   form_of?: string[];
   tags: NameEntry["tags"];
   stats: YearStat[];
+  /** Undefined before the column exists. */
+  in_game?: boolean;
   /** Undefined before the column exists, null for a name without scores. */
   style_axes?: StyleAxes | null;
   /** Undefined before the column exists, null in rows saved before it. */
@@ -41,6 +43,7 @@ const toEntry = (r: NameRow): NameEntry => ({
   formOf: r.form_of?.length ? r.form_of : undefined,
   tags: r.tags,
   stats: r.stats,
+  inGame: r.in_game ?? true,
   styleAxes: r.style_axes ?? undefined,
   recentRanks: r.recent_ranks ?? undefined,
 });

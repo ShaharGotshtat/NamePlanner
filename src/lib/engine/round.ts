@@ -1,6 +1,6 @@
 import type { NameEntry, NameSex, RoundRequest, Suggestion } from "@/lib/types";
 import { ROUNDS_PER_PASS } from "@/lib/constants";
-import { findByName, fitsBabySex, nameSex } from "@/lib/names/catalog";
+import { findByName, fitsBabySex, inGame, nameSex } from "@/lib/names/catalog";
 import { normalizeHebrew } from "@/lib/names/features";
 import { genderCounterparts } from "@/lib/names/gender-pairs";
 import { evaluate, matchContext, type Evaluation, type MatchContext } from "./requirements";
@@ -123,7 +123,7 @@ export function rankCandidates(names: NameEntry[], req: RoundRequest): Candidate
   const signals = signalsFor(names, req);
 
   const passing = names
-    .filter((n) => fitsBabySex(n, req.babySex) && !blockedIds.has(n.id) && !isBlocked(n))
+    .filter((n) => inGame(n) && fitsBabySex(n, req.babySex) && !blockedIds.has(n.id) && !isBlocked(n))
     .map((n) => score(n, req, signals))
     .filter((c): c is Candidate => c !== null)
     .sort(byScore);
@@ -143,7 +143,7 @@ export function roundPlanFor(names: NameEntry[], req: RoundRequest): { size: num
   const ctx = matchContext(req, names);
   let pool = 0;
   for (const n of names) {
-    if (!fitsBabySex(n, req.babySex) || isBlocked(n) || !evaluate(n, req, ctx).mustsMet) continue;
+    if (!inGame(n) || !fitsBabySex(n, req.babySex) || isBlocked(n) || !evaluate(n, req, ctx).mustsMet) continue;
     if (++pool >= ROUND_SIZE * ROUNDS_PER_PASS) return { size: ROUND_SIZE, rounds: ROUNDS_PER_PASS };
   }
   if (pool <= ROUND_SIZE) return { size: Math.max(1, pool), rounds: 1 };

@@ -7,6 +7,9 @@ import type { MeaningCategory, NameEntry, Origin, Style, YearStat } from "../src
 /** Names given to fewer babies than this in 2000-2024 are too rare for the lists. */
 const MIN_BABIES = 50;
 const FROM_YEAR = 2000;
+/** The game proposes only names given to at least GAME_MIN_BABIES babies in the last GAME_YEARS CBS years. */
+const GAME_MIN_BABIES = 20;
+const GAME_YEARS = 5;
 const NOT_RANKED = 9999;
 /** Single words CBS lists that are really half of a double name (בת שבע, היא-לי, שר שלום). */
 const FRAGMENTS = new Set(["בת", "שבע", "היא", "שר"]);
@@ -240,6 +243,7 @@ const names: NameEntry[] = chosen.map(({ name, m }, i) => {
       links: links([c.links, ...originals.map((o) => o.links)].join(",")),
     },
     stats,
+    inGame: [...m].filter(([y]) => y > lastYear - GAME_YEARS).reduce((s, [, c]) => s + c.F + c.M, 0) >= GAME_MIN_BABIES,
     recentRanks: {
       from: recentFrom,
       to: lastYear,
@@ -254,3 +258,4 @@ writeFileSync("data/names.json", JSON.stringify(names));
 const unstyled = names.filter((n) => !n.styleAxes).map((n) => n.nameHe);
 if (unstyled.length) console.warn(`No style scores yet for ${unstyled.length} names (run npm run styles:score): ${unstyled.join(", ")}`);
 console.log(`Wrote ${names.length} names to data/names.json (CBS ${FROM_YEAR}-${lastYear}, at least ${MIN_BABIES} babies)`);
+console.log(`${names.filter((n) => n.inGame).length} of them are in the game (at least ${GAME_MIN_BABIES} babies in ${lastYear - GAME_YEARS + 1}-${lastYear})`);
