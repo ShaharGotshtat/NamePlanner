@@ -76,7 +76,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 אלכסנדר	אָלֶכְּסַנְדֶּר	Alexander	מגן בני האדם, מיוונית; אלכסנדר מוקדון	יוונית					עוצמה	0	classic	1		H
 נבו	נְבוֹ	Nevo	ההר שממנו ראה משה את הארץ	תנ״ך; טבע (הר)	דברים ל״ד, א׳				טבע, תנ״כי	0	modern	1		H
 כפיר	כְּפִיר	Kfir	גור אריה צעיר	תנ״ך; טבע (בעל חיים)	שופטים י״ד, ה׳				טבע, עוצמה	1	modern	0		H
-עזרא	עֶזְרָא	Ezra	עזרה, בארמית; עזרא הסופר שהעלה את גולי בבל	תנ״ך	עזרא ז׳, א׳				תנ״כי	0	traditional	1		H
+עזרא	עֶזְרָא	Ezra	עזרה, בארמית; עזרא הסופר שהעלה את גולי בבל	תנ״ך	עזרא ז׳, א׳				תנ״כי	0	traditional	0		H
 נמרוד	נִמְרוֹד	Nimrod	הצייד הגיבור בספר בראשית	תנ״ך	בראשית י׳, ח׳				עוצמה, תנ״כי	0	classic	0		H
 מייקל	מַייקֶל	Michael	מי כמו האל. הצורה האנגלית של מיכאל	אנגלית				מיכאל		0	classic	1		H
 אביגדור	אֲבִיגְדוֹר	Avigdor	לפי המדרש, אחד משמותיו של משה רבנו	מדרש						0	traditional	0		M
@@ -333,7 +333,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 קורן	קוֹרֵן	Koren	זורח באור	תנ״ך	שמות ל״ד, כ״ט				אור	1	modern	1		H
 צופיה	צוֹפִיָּה	Tzofia,Tzofiya	צופה, שומרת; ספר משלי	תנ״ך	משלי ל״א, כ״ז				חוכמה	0	traditional	0		M
 יסמין	יַסְמִין	Yasmin,Jasmine	פרח היסמין, מפרסית	פרסית; טבע (צמח)					טבע, יופי	1	modern	1		H
-פנינה	פְּנִינָה	Pnina,Penina	אבן חן מן הים; אשתו השנייה של אלקנה	תנ״ך	שמואל א׳ א׳, ב׳				יופי, תנ״כי	1	traditional	1		H
+פנינה	פְּנִינָה	Pnina,Penina	אבן חן מן הים; אשתו השנייה של אלקנה	תנ״ך	שמואל א׳ א׳, ב׳				יופי, תנ״כי	1	traditional	0		H
 דב	דֹּב	Dov	בעל החיים דוב	תנ״ך; טבע (בעל חיים)					טבע, עוצמה	1	traditional	1		H
 דורון	דּוֹרוֹן	Doron	מתנה, שי	ארמית; יוונית					מתנה	1	classic	1		H
 בת	בַּת	Bat	ילדה, צאצאית	עברית					חיים	1	modern	0		M
@@ -581,7 +581,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 עמוס	עָמוֹס	Amos	נושא משא; עמוס הנביא	תנ״ך	עמוס א׳, א׳				תנ״כי	0	classic	1		H
 חרות	חֵרוּת	Cherut,Herut	חופש	עברית						1	traditional	0	פסח	H
 גרשון	גֵּרְשׁוֹן	Gershon	בן לוי	תנ״ך	שמות ו׳, ט״ז				תנ״כי	0	traditional	0		H
-עזריאל	עַזְרִיאֵל	Azriel	עזרי הוא האל	תנ״ך	ירמיהו ל״ו, כ״ו				אמונה, תנ״כי	0	traditional	1		H
+עזריאל	עַזְרִיאֵל	Azriel	עזרי הוא האל	תנ״ך	ירמיהו ל״ו, כ״ו				אמונה, תנ״כי	0	traditional	0		H
 אריאלה	אֲרִיאֵלָה	Ariela	אריה של האל. הצורה הנקבית של אריאל	עברית					עוצמה, אמונה	0	classic	1		H
 אריק	אָרִיק	Arik	אריה, או אריה של האל. קיצור של אריה או אריאל	עברית				אריה, אריאל	עוצמה	0	classic	1		H
 דר	דַּר	Dar	אבן יקרה, פנינה	תנ״ך	אסתר א׳, ו׳				יופי	1	modern	1		H
@@ -612,7 +612,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 נגב	נֶגֶב	Negev	הנגב, הדרום	תנ״ך; טבע (נוף)					טבע	1	modern	1		H
 אלעאי	אֶלְעַאי	Elai,Ilai	רבי אלעאי, תנא במשנה	תלמוד					חוכמה	0	modern	1		H
 אביהו	אֲבִיהוּ	Avihu	אבי הוא; בן אהרון הכהן	תנ״ך	שמות ו׳, כ״ג				אמונה, תנ״כי	0	classic	1		H
-לינור	לִינוֹר	Linor	האור שלי	עברית					אור	0	modern	1		H
+לינור	לִינוֹר	Linor	האור שלי	עברית					אור	0	modern	0		H
 גבריאלה	גַּבְרִיאֵלָה	Gabriela	גבורתי היא האל. הצורה הנקבית של גבריאל	עברית; בינלאומי					עוצמה, אמונה	0	classic	1		H
 ראשית	רֵאשִׁית	Reshit	התחלה	תנ״ך	בראשית א׳, א׳				חיים	1	modern	1		H
 ניקיטה	נִיקִיטָה	Nikita	מנצח, ביוונית	יוונית; רוסית					עוצמה	0	modern	1		H
@@ -682,7 +682,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 מיטב	מֵיטַב	Meitav	הטוב ביותר	תנ״ך						1	modern	1		H
 מילנה	מִילָנָה	Milana	שם סלאבי: אהובה	סלאבית					אהבה, תכונה	0	classic	1		H
 מינדל	מִינְדְּל	Mindel	שם יידי; פירוש השם לא ודאי	יידיש						0	traditional	0		L
-שרית	שָׂרִית	Sarit	נסיכה קטנה, מלשון שרה	עברית					מלכות	0	classic	1		H
+שרית	שָׂרִית	Sarit	נסיכה קטנה, מלשון שרה	עברית					מלכות	0	classic	0		H
 דוריה	דּוֹרִיָּה	Doria,Doriya	דור של יה	עברית					אמונה	0	modern	1		H
 נעומי	נָעוֹמִי	Naomi	נעימה; חמותה של רות	תנ״ך	רות א׳, ב׳	נעמי	נעמי		יופי, תנ״כי	0	classic	1		H
 רותי	רוּתִי	Ruti	על שם רות המואבייה. צורת חיבה של רות	עברית				רות		0	classic	1		H
@@ -724,7 +724,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 בל	בֶּל	Belle	יפה, בצרפתית	צרפתית					יופי, תכונה	0	modern	1		H
 צוריאל	צוּרִיאֵל	Tzuriel,Zuriel	צורי הוא האל; נשיא בני מררי	תנ״ך	במדבר ג׳, ל״ה				עוצמה, אמונה, תנ״כי	0	traditional	0		H
 ורוניקה	וֶרוֹנִיקָה	Veronica	נושאת הניצחון, מיוונית	יוונית; לטינית					עוצמה	0	classic	1		H
-פרידה	פְרִידָה	Frida	שלום, בגרמנית	גרמנית					שלום	0	classic	1		H
+פרידה	פְרִידָה	Frida	שלום, בגרמנית	גרמנית					שלום	0	classic	0		H
 זלמן	זַלְמָן	Zalman	מלשון שלום. צורה יידית של שלמה	יידיש				שלמה	שלום	0	traditional	0		H
 רגב	רֶגֶב	Regev	גוש עפר	תנ״ך; טבע	איוב כ״א, ל״ג				טבע	1	modern	1		H
 שיאל	שַׁיאֵל	Shai-El,Shaiel	שי האל, מתנת האל	עברית		שי-אל			מתנה, אמונה	0	modern	1		H
@@ -767,7 +767,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 שראל	שַׂרְאֵל	Sarel	שר האל	עברית					אמונה	0	modern	0		M
 שלהבת	שַׁלְהֶבֶת	Shalhevet	להבת אש	תנ״ך	שיר השירים ח׳, ו׳				אור, אהבה	1	modern	1		H
 רווה	רָווֶה	Raveh	שבע, מלא	תנ״ך	ירמיהו ל״א, י״א					1	modern	0		M
-צילה	צִילָּה	Tzila,Zila	הצל שלי; אשת למך	תנ״ך	בראשית ד׳, י״ט				תנ״כי	0	classic	1		H
+צילה	צִילָּה	Tzila,Zila	הצל שלי; אשת למך	תנ״ך	בראשית ד׳, י״ט				תנ״כי	0	classic	0		H
 טובי	טוֹבִי	Tovi	הטוב שלי	עברית						0	traditional	1		M
 ריו	רִיוֹ	Rio	נהר, בספרדית ובפורטוגזית	ספרדית; טבע (מים)					טבע	0	modern	1		M
 שריי	שָׂרַיי	Sarai	שמה הראשון של שרה אמנו	תנ״ך	בראשית י״א, כ״ט	שרי	שרי		מלכות, תנ״כי	0	classic	1		M
@@ -796,7 +796,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 תאי	תַּאי	Tai	תא קטן; גם שם בינלאומי	עברית						0	modern	1		L
 אלישי	אֱלִישַׁי	Elishai,Elishay	האל הוא שי, מתנה	עברית					מתנה, אמונה	0	modern	1		H
 רומן	רוֹמָן	Roman	רומאי, בלטינית	לטינית						0	classic	1		H
-פורת	פּוֹרָת	Porat	פורה; ״בן פורת יוסף״	תנ״ך	בראשית מ״ט, כ״ב				טבע	0	modern	1		H
+פורת	פּוֹרָת	Porat	פורה; ״בן פורת יוסף״	תנ״ך	בראשית מ״ט, כ״ב				טבע	0	modern	0		H
 ליזה	לִיזָה	Liza	אלי שבועה. קיצור של אליזבט, כלומר אלישבע	גרמנית				אלישבע		0	classic	1		H
 עלקא	עֶלְקָא	Elka,Elke	אלי שבועה. צורה יידית של אלישבע	יידיש				אלישבע		0	traditional	0		L
 לורי	לוֹרִי	Lori	שם אנגלי; דפנה, בלטינית	אנגלית					טבע	0	modern	1		M
@@ -948,7 +948,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 מינדי	מִינְדִּי	Mindy	פירוש השם לא ודאי. צורת חיבה של מינדל	יידיש				מינדל		0	traditional	1		L
 אלכסיי	אָלֶכְּסֵיי	Alexei	מגן, ברוסית מיוונית	רוסית; יוונית					עוצמה	0	classic	1		H
 עלי	עֵלִי	Eli	עלי הכהן, מורה שמואל	תנ״ך	שמואל א׳ א׳, ט׳				תנ״כי	0	classic	1		H
-ריקי	רִיקִי	Riki	על שם רבקה אימנו. צורת חיבה של רבקה	עברית				רבקה		0	classic	1		H
+ריקי	רִיקִי	Riki,Ricky	על שם רבקה אימנו. צורת חיבה של רבקה	עברית				רבקה		0	classic	1		H
 אדרת	אַדֶּרֶת	Aderet	גלימה מפוארת	תנ״ך	מלכים א׳ י״ט, י״ט				מלכות	1	modern	1		H
 תובל	תּוּבַל	Tuval	תובל קין, אבי עובדי המתכת	תנ״ך	בראשית ד׳, כ״ב				תנ״כי	0	modern	1		H
 שלוה	שַׁלְוָה	Shalva	שקט ורוגע	תנ״ך		שלווה			שלום, תכונה	1	traditional	0		H
@@ -1087,7 +1087,7 @@ name	niqqud	translit	meaning	origin	biblical_ref	variants	reading_of	form_of	tag
 אשחר	אֲשַׁחֵר	Ashachar,Ashahar	אחפש בשחר; ״אשחרך״	תנ״ך	תהלים ס״ג, ב׳				אור	0	modern	0		M
 גב	גַּב	Gav	חלק הגוף; גם רכס, גבעה	עברית						1	modern	1		L
 ידיד	יְדִיד	Yedid,Yadid	חבר, אהוב	תנ״ך					אהבה	1	modern	1		H
-שירת	שִׁירַת	Shirat	שירה	עברית					שמחה	0	modern	1		H
+שירת	שִׁירַת	Shirat	שירה	עברית					שמחה	0	modern	0		H
 סבינה	סַבִּינָה	Sabina	אישה משבט הסבינים, בלטינית	לטינית						0	classic	1		H
 בילה	בִּילָה	Bila	שם יידי, ממילה סלאבית שפירושה לבנה	יידיש		בילא				0	traditional	1		M
 לבנת	לִבְנַת	Livnat	צבע לבן; ״לבנת הספיר״	תנ״ך	שמות כ״ד, י׳				יופי	1	classic	1		H

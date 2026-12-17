@@ -165,10 +165,54 @@ describe("No votes", () => {
     }
   });
 
+  it("leaves a No for someone they know (personal) out of the shared traits", () => {
+    const sameEnding = girls.filter((n) => normalizeHebrew(n.nameHe).endsWith("ה")).slice(0, 3);
+    const ratings = sameEnding.map((n, i) => ({ nameId: n.id, verdict: "no" as const, ...(i === 0 ? { personal: true } : {}) }));
+    const req = request({ shownIds: sameEnding.map((n) => n.id) });
+    const before = new Map(rankCandidates(names, req).map((c) => [c.entry.id, c.score]));
+    for (const c of rankCandidates(names, { ...req, ratings })) expect(c.score).toBe(before.get(c.entry.id));
+  });
+
   it("ignores a trait that a name marked Interesting also has", () => {
     const sameEnding = girls.filter((n) => normalizeHebrew(n.nameHe).endsWith("ה")).slice(0, 4);
     const patterns = findNoPatterns(sameEnding.slice(0, 3), [sameEnding[3]]);
     expect(patterns.some((p) => p.trait === "ending" && p.value === "ה")).toBe(false);
+  });
+
+  describe("foreign names", () => {
+    const base = girls[0];
+    // Like לורן, אנסטסיה, מילנה, ליז: four origins, so no single origin reaches three of four.
+    const foreign = (["latin", "greek", "other", "english"] as const).map((origin, i) => ({
+      ...base,
+      id: 9000 + i,
+      origin,
+      tags: { ...base.tags, hebrewWord: false },
+    }));
+    const hebrew = girls.filter((n) => n.origin === "hebrew");
+
+    it("count as one trait from four No votes, whatever the other votes", () => {
+      expect(findNoPatterns(foreign.slice(0, 3), []).some((p) => p.trait === "source")).toBe(false);
+      const patterns = findNoPatterns([...foreign, ...hebrew.slice(0, 6)], []);
+      expect(patterns.find((p) => p.trait === "source")).toMatchObject({ value: "foreign", label: "שם לועזי", count: 4 });
+    });
+
+    it("stop counting once a foreign name is marked Interesting", () => {
+      expect(findNoPatterns(foreign.slice(0, 4), [{ ...foreign[0], id: 9100 }]).some((p) => p.trait === "source")).toBe(false);
+    });
+
+    it("never make Hebrew names a pattern", () => {
+      const patterns = findNoPatterns(hebrew.slice(0, 6), []);
+      expect(patterns.some((p) => p.trait === "origin" || p.trait === "source")).toBe(false);
+    });
+
+    it("are pushed below every Hebrew name after four No votes", () => {
+      const pool = [...names, ...foreign, { ...foreign[0], id: 9200, nameHe: "לונה" }];
+      const ratings = foreign.map((n) => ({ nameId: n.id, verdict: "no" as const }));
+      const ranked = rankCandidates(pool, request({ babySex: "girl", ratings, shownIds: foreign.map((n) => n.id) }));
+      const at = (id: number) => ranked.findIndex((c) => c.entry.id === id);
+      const lastHebrew = Math.max(...ranked.filter((c) => c.entry.origin === "hebrew").map((c) => at(c.entry.id)));
+      expect(at(9200)).toBeGreaterThan(lastHebrew);
+    });
   });
 
   it("needs at least three No votes", () => {
