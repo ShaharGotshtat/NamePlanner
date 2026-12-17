@@ -30,7 +30,7 @@ await sql.begin(async (tx) => {
     tags: tx.json(n.tags),
     features: tx.json(computeFeatures(n.nameHe, n.translit[0])),
     stats: tx.json(n.stats),
-    in_game: n.inGame ?? true,
+    name_in_game: n.nameInGame ?? true,
     style_axes: n.styleAxes ? tx.json({ ...n.styleAxes }) : null,
     recent_ranks: n.recentRanks ? tx.json({ ...n.recentRanks }) : null,
   }));

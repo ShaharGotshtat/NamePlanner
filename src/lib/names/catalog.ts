@@ -13,7 +13,7 @@ export function nameSex(entry: NameEntry): NameSex {
 }
 
 /** Whether the game may propose the name. Names out of the game stay in the list for search, name pages and lookups. */
-export const inGame = (entry: NameEntry): boolean => entry.inGame !== false;
+export const nameInGame = (entry: NameEntry): boolean => entry.nameInGame !== false;
 
 export function fitsBabySex(entry: NameEntry, babySex: BabySex): boolean {
   if (babySex === "boy") return entry.sexRatio >= MIN_SHARE_TO_OFFER;

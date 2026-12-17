@@ -243,7 +243,7 @@ const names: NameEntry[] = chosen.map(({ name, m }, i) => {
       links: links([c.links, ...originals.map((o) => o.links)].join(",")),
     },
     stats,
-    inGame: [...m].filter(([y]) => y > lastYear - NAMES_IN_GAME_LOOKBACK_YEARS).reduce((s, [, c]) => s + c.F + c.M, 0) >= NAMES_IN_GAME_MIN_BABIES_COUNT,
+    nameInGame: [...m].filter(([y]) => y > lastYear - NAMES_IN_GAME_LOOKBACK_YEARS).reduce((s, [, c]) => s + c.F + c.M, 0) >= NAMES_IN_GAME_MIN_BABIES_COUNT,
     recentRanks: {
       from: recentFrom,
       to: lastYear,
@@ -258,4 +258,4 @@ writeFileSync("data/names.json", JSON.stringify(names));
 const unstyled = names.filter((n) => !n.styleAxes).map((n) => n.nameHe);
 if (unstyled.length) console.warn(`No style scores yet for ${unstyled.length} names (run npm run styles:score): ${unstyled.join(", ")}`);
 console.log(`Wrote ${names.length} names to data/names.json (CBS ${FROM_YEAR}-${lastYear}, at least ${MIN_BABIES} babies)`);
-console.log(`${names.filter((n) => n.inGame).length} of them are in the game (at least ${NAMES_IN_GAME_MIN_BABIES_COUNT} babies in ${lastYear - NAMES_IN_GAME_LOOKBACK_YEARS + 1}-${lastYear})`);
+console.log(`${names.filter((n) => n.nameInGame).length} of them are in the game (at least ${NAMES_IN_GAME_MIN_BABIES_COUNT} babies in ${lastYear - NAMES_IN_GAME_LOOKBACK_YEARS + 1}-${lastYear})`);
