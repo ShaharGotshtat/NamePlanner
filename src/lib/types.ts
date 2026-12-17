@@ -178,6 +178,8 @@ export interface Rating {
   nameId: number;
   verdict: Verdict;
   note?: string;
+  /** A No for a person the parent knows by this name ("יש X שאני שונא.ת"), not for the name's style. */
+  personal?: boolean;
 }
 
 export type Fit = "met" | "partly" | "not_met";
