@@ -152,6 +152,12 @@ function recentSexRatio(m: Map<number, { F: number; M: number }>): number {
  * The list is data/name-content.tsv: every name with its own row there (not a spelling merged into another
  * name, not a fragment). To add a name, add its row; a name leaves the list only when its row is deleted.
  * Being in the list does not put a name in the game: the game rule above decides that.
+ *
+ * TODO: this is temporary, while the list holds only the names we wrote content for. Once the full CBS data
+ * goes into the DB (every name, with or without content), clean this up: drop the name-content.tsv filter
+ * below and the checks built around it, and let a missing content row mean a name without content.
+ * Keep the game rule (NAMES_IN_GAME_MIN_BABIES_COUNT / NAMES_IN_GAME_LOOKBACK_YEARS) that decides
+ * which names are in the game.
  */
 const listed = [...content.values()].filter((c) => !c.reading_of && !FRAGMENTS.has(c.name)).map((c) => c.name);
 const notInCbs = listed.filter((name) => !counts.has(name));
