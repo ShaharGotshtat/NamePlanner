@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { eventRequestSchema, type StoredEvent } from "@/lib/analytics/events";
 import { dashboardStats, spread } from "@/lib/analytics/stats";
-import { noVoteCounts } from "@/lib/client/use-analytics";
+import { noVoteCounts, noVotes } from "@/lib/client/use-analytics";
+import { cleanReason } from "@/lib/analytics/clean-reason";
 import type { Suggestion } from "@/lib/types";
 
 const RUN_A = "00000000-0000-4000-8000-00000000000a";
@@ -87,6 +88,45 @@ describe("No vote explanations", () => {
     expect(eventRequestSchema.safeParse({ ...base, event: { name: "round_done", props: { pass: 1, round: 1 } } }).success).toBe(true);
     const full = { pass: 1, round: 1, no: 3, noChip: 1, noTyped: 1, noPersonal: 0, roundNote: true };
     expect(eventRequestSchema.safeParse({ ...base, event: { name: "round_done", props: full } }).success).toBe(true);
+  });
+});
+
+describe("No vote reasons", () => {
+  const suggestion = (id: number, nameHe: string) => ({ name: { id, nameHe } }) as unknown as Suggestion;
+
+  it("keeps each No with its reason, and the family's names out of typed text", () => {
+    const votes = noVotes(
+      [suggestion(1, "נועה"), suggestion(2, "תמר"), suggestion(3, "שירה"), suggestion(4, "יעל")],
+      {
+        1: { nameId: 1, verdict: "no", note: "מיושן מדי" },
+        2: { nameId: 2, verdict: "no", note: "יש תמר שאני שונא.ת" },
+        3: { nameId: 3, verdict: "no", note: "דומה מדי לאורית, ושירה לא מתאים ללוי" },
+        4: { nameId: 4, verdict: "no" },
+      },
+      ["אורית", "לוי"],
+    );
+    expect(votes).toEqual([
+      { nameId: 1, nameHe: "נועה", reasonKind: "chip", reason: "מיושן מדי" },
+      { nameId: 2, nameHe: "תמר", reasonKind: "personal", reason: null },
+      { nameId: 3, nameHe: "שירה", reasonKind: "typed", reason: "דומה מדי [שם], ושירה לא מתאים [שם]" },
+      { nameId: 4, nameHe: "יעל", reasonKind: "none", reason: null },
+    ]);
+  });
+
+  it("cleans names, emails, links and numbers, but keeps the rejected name and everyday words", () => {
+    const names = ["דנה", "יוסי", "ליאור"];
+    expect(cleanReason("מזכיר לי את דנה מהעבודה", names)).toBe("מזכיר לי את [שם] מהעבודה");
+    expect(cleanReason("יש לנו כבר ליאור, וגם ליוסי", names)).toBe("יש לנו כבר [שם], וגם [שם]");
+    expect(cleanReason("טלפון 054-1234567 או a@b.co או www.x.com", names)).toBe("טלפון [מספר] או [מייל] או [קישור]");
+    expect(cleanReason("דנה זה פשוט לא אנחנו", names, ["דנה"])).toBe("דנה זה פשוט לא אנחנו");
+    expect(cleanReason("לא אוהבים את הצליל", names)).toBe("לא אוהבים את הצליל");
+  });
+
+  it("accepts a No vote event with its reason", () => {
+    const props = { pass: 1, round: 2, nameId: 7, nameHe: "שירה", reasonKind: "typed", reason: "קשה לאיות" };
+    expect(eventRequestSchema.safeParse({ daily: DAY_A, run: RUN_A, event: { name: "no_vote", props } }).success).toBe(true);
+    const bad = { ...props, reasonKind: "other" };
+    expect(eventRequestSchema.safeParse({ daily: DAY_A, run: RUN_A, event: { name: "no_vote", props: bad } }).success).toBe(false);
   });
 });
 

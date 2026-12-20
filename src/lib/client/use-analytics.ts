@@ -3,8 +3,39 @@
 import { useEffect, useRef } from "react";
 import type { Rating, Suggestion, Verdict } from "@/lib/types";
 import { personalNoReason, WHY_NOT_REASONS } from "@/lib/constants";
+import { cleanReason } from "@/lib/analytics/clean-reason";
 import { trackEvent } from "./analytics";
 import { shownSuggestions, type AppState } from "./state";
+
+export type NoReasonKind = "chip" | "typed" | "personal" | "none";
+
+export interface NoVote {
+  nameId: number;
+  nameHe: string;
+  reasonKind: NoReasonKind;
+  reason: string | null;
+}
+
+/**
+ * Every No vote of a round with its reason. The note on a personal No only repeats the name, so it is not kept.
+ * A typed reason loses the family's names (familyNames) here; the server takes out the other names.
+ */
+export function noVotes(suggestions: Suggestion[], ratings: Record<number, Rating>, familyNames: string[] = []): NoVote[] {
+  return suggestions.flatMap((x): NoVote[] => {
+    const { verdict, note } = ratings[x.name.id] ?? {};
+    if (verdict !== "no") return [];
+    const text = note?.trim().slice(0, 300) || null;
+    const reasonKind: NoReasonKind = !text
+      ? "none"
+      : text === personalNoReason(x.name.nameHe)
+        ? "personal"
+        : WHY_NOT_REASONS.includes(text)
+          ? "chip"
+          : "typed";
+    const reason = reasonKind === "typed" ? cleanReason(text!, familyNames, [x.name.nameHe]) || null : reasonKind === "chip" ? text : null;
+    return [{ nameId: x.name.id, nameHe: x.name.nameHe, reasonKind, reason }];
+  });
+}
 
 export interface NoVoteCounts {
   no: number;
@@ -13,20 +44,11 @@ export interface NoVoteCounts {
   noPersonal: number;
 }
 
-/** How many of a round's No votes were explained, and how. Counts only: no name or text leaves the device. */
+/** How many of a round's No votes were explained, and how. */
 export function noVoteCounts(suggestions: Suggestion[], ratings: Record<number, Rating>): NoVoteCounts {
-  const counts: NoVoteCounts = { no: 0, noChip: 0, noTyped: 0, noPersonal: 0 };
-  for (const x of suggestions) {
-    const { verdict, note } = ratings[x.name.id] ?? {};
-    if (verdict !== "no") continue;
-    counts.no++;
-    const text = note?.trim();
-    if (!text) continue;
-    if (text === personalNoReason(x.name.nameHe)) counts.noPersonal++;
-    else if (WHY_NOT_REASONS.includes(text)) counts.noChip++;
-    else counts.noTyped++;
-  }
-  return counts;
+  const votes = noVotes(suggestions, ratings);
+  const of = (kind: NoReasonKind) => votes.filter((v) => v.reasonKind === kind).length;
+  return { no: votes.length, noChip: of("chip"), noTyped: of("typed"), noPersonal: of("personal") };
 }
 
 const ROUND_NOTE_PREFIX = "על הסבב:";
@@ -80,9 +102,9 @@ export function useAnalytics(state: AppState) {
     const notes = roundNoteCount(s.notes);
     const roundNote = notes > roundNotesSeen.current;
     roundNotesSeen.current = notes;
-    trackEvent({
-      name: "round_done",
-      props: { pass: s.pass, round: roundsDone, ...noVoteCounts(round?.suggestions ?? [], s.ratings), roundNote },
-    });
+    const suggestions = round?.suggestions ?? [];
+    trackEvent({ name: "round_done", props: { pass: s.pass, round: roundsDone, ...noVoteCounts(suggestions, s.ratings), roundNote } });
+    const familyNames = [...s.family.map((f) => f.name), ...s.surname.split(/\s+/)];
+    for (const vote of noVotes(suggestions, s.ratings, familyNames)) trackEvent({ name: "no_vote", props: { pass: s.pass, round: roundsDone, ...vote } });
   }, [state.pass, roundsDone]);
 }
