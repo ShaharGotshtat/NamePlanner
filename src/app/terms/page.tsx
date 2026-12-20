@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Copyright } from "@/components/ui";
-import { TERMS_VERSION } from "@/lib/constants";
 
 export const metadata = {
   title: "תנאי שימוש",
@@ -13,7 +12,6 @@ export default function TermsPage() {
   return (
     <main className="mx-auto max-w-md px-4 py-8 leading-relaxed">
       <h1 className="font-display text-2xl font-semibold">תנאי שימוש והבהרה</h1>
-      <p className="mt-1 text-sm text-ink-soft">גרסה {TERMS_VERSION}</p>
       <ul className="mt-6 list-disc space-y-3 ps-5">
         <li>השמות וההסברים מבוססים על בינה מלאכותית ועל נתוני הלמ״ס, ועלולים להיות שגויים. הם אינם ייעוץ מכל סוג, וכדאי לבדוק שם לפני רישומו.</li>
         <li>השירות ניתן כפי שהוא, והשימוש בו באחריות אישית בלבד.</li>
