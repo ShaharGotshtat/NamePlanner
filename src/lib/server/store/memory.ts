@@ -7,7 +7,7 @@ import type { Report, Store } from "./types";
 export function memoryStore(): Store {
   const spend = new Map<string, number>();
   const modelSpend = new Map<string, number>();
-  const alerts = new Set<string>();
+  const alerts = new Map<string, number>();
   let reports: Report[] = [];
   const events: StoredEvent[] = [];
 
@@ -26,10 +26,10 @@ export function memoryStore(): Store {
       modelSpend.set(key, total);
       return total;
     },
-    claimModelSpendAlert: async (month, model) => {
+    claimModelSpendAlert: async (month, model, level) => {
       const key = `${month} ${model}`;
-      if (alerts.has(key)) return false;
-      alerts.add(key);
+      if ((alerts.get(key) ?? 0) >= level) return false;
+      alerts.set(key, level);
       return true;
     },
     addReport: async (report) => {

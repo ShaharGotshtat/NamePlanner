@@ -36,8 +36,8 @@ export interface Store {
   /** A model family's spend in a budget month (YYYY-MM). */
   getModelSpend(month: string, model: string): Promise<number>;
   addModelSpend(month: string, model: string, usd: number): Promise<number>;
-  /** True only for the call that first marks the month's alert for that model as sent. */
-  claimModelSpendAlert(month: string, model: string): Promise<boolean>;
+  /** True only for the call that first raises the month's alert for that model to this level (90 or 100). */
+  claimModelSpendAlert(month: string, model: string, level: number): Promise<boolean>;
   addReport(report: Report): Promise<void>;
   /** How many reports wait for the next daily email. */
   countReports(): Promise<number>;

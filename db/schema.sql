@@ -43,9 +43,10 @@ create table if not exists model_spend (
   month       text not null,
   model       text not null,
   usd_spent   numeric(10, 4) not null default 0,
-  alert_sent  boolean not null default false,
+  alert_level smallint not null default 0,  -- highest owner email sent: 0, 90 (90% used) or 100 (spent)
   primary key (month, model)
 );
+alter table model_spend add column if not exists alert_level smallint not null default 0;
 
 create table if not exists app_settings (
   key    text primary key,

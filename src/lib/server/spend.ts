@@ -10,7 +10,8 @@ export const BUDGET_MODELS: BudgetModel[] = ["sonnet", "haiku"];
 
 const DEFAULT_MONTHLY_BUDGET_USD: Record<BudgetModel, number> = { sonnet: 50, haiku: 3 };
 const ENV_KEY: Record<BudgetModel, string> = { sonnet: "SONNET_MONTHLY_BUDGET_USD", haiku: "HAIKU_MONTHLY_BUDGET_USD" };
-const ALERT_SHARE = 0.8;
+/** Owner emails at 90% of a budget and when it is spent (Shahar, 2026-12-20). */
+const ALERT_LEVELS = [100, 90];
 
 const israelDate = (now: Date) => now.toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
 
@@ -36,13 +37,15 @@ export async function recordSpend(model: BudgetModel, usd: number): Promise<void
   const store = getStore();
   const month = budgetMonth();
   const [total, budget] = await Promise.all([store.addModelSpend(month, model, usd), monthlyBudget(model), store.addSpend(budgetDay(), usd)]);
-  if (total >= budget * ALERT_SHARE && (await store.claimModelSpendAlert(month, model))) {
-    await sendOwnerEmail(
-      `${APP_NAME_EN}: 80% מתקציב ${model} החודשי נוצל`,
-      `נוצלו ${total.toFixed(2)}$ מתוך ${budget}$ של ${model} החודש (${month}). כשהתקציב נגמר, ${
-        model === "sonnet" ? "הסבבים נבחרים רק לפי הדירוג, בלי הסברים מהמודל" : "טקסט חופשי והערות על שמות לא נקראים"
-      } עד ה-1 בחודש.`,
-    ).catch((error) => log.error("Budget alert failed", error));
+  // Highest level first: a call that jumps past both sends only the "spent" email.
+  const level = ALERT_LEVELS.find((l) => total >= (budget * l) / 100);
+  if (level && (await store.claimModelSpendAlert(month, model, level))) {
+    const fallback = model === "sonnet" ? "הסבבים נבחרים רק לפי הדירוג, בלי הסברים מהמודל" : "טקסט חופשי והערות על שמות לא נקראים";
+    const [subject, body] =
+      level === 100
+        ? [`${APP_NAME_EN}: תקציב ${model} החודשי נגמר`, `נוצלו ${total.toFixed(2)}$ מתוך ${budget}$ של ${model} החודש (${month}). עד ה-1 בחודש ${fallback}.`]
+        : [`${APP_NAME_EN}: 90% מתקציב ${model} החודשי נוצל`, `נוצלו ${total.toFixed(2)}$ מתוך ${budget}$ של ${model} החודש (${month}). כשהתקציב ייגמר, ${fallback} עד ה-1 בחודש.`];
+    await sendOwnerEmail(subject, body).catch((error) => log.error("Budget alert failed", error));
   }
 }
 

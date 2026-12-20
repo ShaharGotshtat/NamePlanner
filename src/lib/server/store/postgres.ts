@@ -81,10 +81,10 @@ export function postgresStore(url: string): Store {
       return Number(row.usd_spent);
     },
 
-    claimModelSpendAlert: async (month, model) => {
+    claimModelSpendAlert: async (month, model, level) => {
       const rows = await sql`
-        update model_spend set alert_sent = true
-        where month = ${month} and model = ${model} and not alert_sent
+        update model_spend set alert_level = ${level}
+        where month = ${month} and model = ${model} and alert_level < ${level}
         returning month`;
       return rows.length > 0;
     },

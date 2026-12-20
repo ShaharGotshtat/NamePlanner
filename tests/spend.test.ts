@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const sendOwnerEmail = vi.fn(async () => {});
+const sendOwnerEmail = vi.fn<(subject: string, body: string) => Promise<void>>(async () => {});
 vi.mock("@/lib/server/email", () => ({ sendOwnerEmail }));
 
 const { budgetLeft, budgetMonth, monthSpend, recordSpend } = await import("@/lib/server/spend");
@@ -29,12 +29,23 @@ describe("monthly model budgets", () => {
     expect(await budgetLeft("sonnet")).toBe(true);
   });
 
-  it("emails once when a model passes 80% of its budget", async () => {
-    await recordSpend("sonnet", 39);
+  it("emails once at 90% and once when the budget is spent", async () => {
+    await recordSpend("sonnet", 44);
     expect(sendOwnerEmail).not.toHaveBeenCalled();
-    await recordSpend("sonnet", 2);
+    await recordSpend("sonnet", 1);
     await recordSpend("sonnet", 1);
     expect(sendOwnerEmail).toHaveBeenCalledTimes(1);
+    expect(sendOwnerEmail.mock.calls[0][0]).toContain("90%");
+    await recordSpend("sonnet", 4);
+    await recordSpend("sonnet", 1);
+    expect(sendOwnerEmail).toHaveBeenCalledTimes(2);
+    expect(sendOwnerEmail.mock.calls[1][0]).toContain("נגמר");
+  });
+
+  it("sends only the spent email when one call passes both levels", async () => {
+    await recordSpend("haiku", 3.5);
+    expect(sendOwnerEmail).toHaveBeenCalledTimes(1);
+    expect(sendOwnerEmail.mock.calls[0][0]).toContain("נגמר");
   });
 
   it("reads the budget from the env var", async () => {
