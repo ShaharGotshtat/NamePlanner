@@ -105,6 +105,19 @@ const SCREENS = {
     await p.waitForTimeout(600); // the bar's flip-in animation
     return { fullPage: false };
   },
+  // A reason typed in the "why not?" bar, then the bar closed with X: the name's details sheet shows the note.
+  'why-not-typed-closed': async (p) => {
+    await toBoard(p);
+    await flipCards(p, 2);
+    await p.getByRole('radio', { name: 'לא' }).first().click(T);
+    await p.getByRole('button', { name: 'סיבה אחרת…' }).click(T);
+    await p.getByRole('textbox', { name: /^למה לא/ }).fill('דומה מדי לבת הדודה');
+    await p.getByRole('button', { name: 'סגירה' }).click(T);
+    await p.getByRole('button', { name: /^כל הפרטים על/ }).first().click(T);
+    await p.getByText('גרף ונתונים').waitFor(T);
+    await p.waitForTimeout(350); // the sheet's slide-in animation
+    return { fullPage: false };
+  },
   // Every card voted: the round note (and its reason chips) shows above the next-round button.
   'round-voted': async (p) => {
     await toBoard(p);

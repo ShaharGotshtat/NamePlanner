@@ -58,6 +58,8 @@ export function Rounds() {
   const [whyNotId, setWhyNotId] = useState<number | null>(null);
   // Notes that came from the "why not?" bar. They belong to the No, so a new vote clears them.
   const whyNotNotes = useRef(new Set<number>());
+  // Text typed in the "why not?" bar and not saved yet. Closing the bar saves it while the name is still a No.
+  const whyNotDraft = useRef<{ nameId: number; text: string } | null>(null);
 
   const round = currentRound(state);
   const roundNumber = state.rounds.filter((r) => r.pass === state.pass).length;
@@ -122,6 +124,7 @@ export function Rounds() {
   }, []);
 
   const flip = (nameId: number) => {
+    saveWhyNotDraft();
     setWhyNotId(null);
     update((s) => ({
       rounds: s.rounds.map((r) => (r === round && !r.flipped?.includes(nameId) ? { ...r, flipped: [...(r.flipped ?? []), nameId] } : r)),
@@ -130,6 +133,9 @@ export function Rounds() {
 
   const rate = (nameId: number, verdict: Verdict) => {
     setLastVerdict(verdict);
+    // A new vote on the same name takes back the No the text was about; a vote on another name closes the bar.
+    if (whyNotDraft.current?.nameId !== nameId) saveWhyNotDraft();
+    else if (verdict !== "no") whyNotDraft.current = null;
     setWhyNotId(verdict === "no" ? nameId : null);
     const clearNote = verdict !== "no" && whyNotNotes.current.delete(nameId);
     update((s) => {
@@ -157,17 +163,35 @@ export function Rounds() {
   };
 
   const setWhyNot = (nameId: number, note: string) => {
+    whyNotDraft.current = null;
     setNote(nameId, note);
     whyNotNotes.current.add(nameId);
     setWhyNotId(null);
   };
 
+  /** Saves the typed "why not?" text when the bar closes without the save button. Returns what it saved. */
+  const saveWhyNotDraft = () => {
+    const draft = whyNotDraft.current;
+    whyNotDraft.current = null;
+    const text = draft?.text.trim();
+    if (!draft || !text || state.ratings[draft.nameId]?.verdict !== "no") return null;
+    setWhyNot(draft.nameId, text);
+    return { nameId: draft.nameId, text };
+  };
+
+  const closeWhyNot = () => {
+    saveWhyNotDraft();
+    setWhyNotId(null);
+  };
+
   const next = async () => {
     if (!round) return;
+    const draft = saveWhyNotDraft();
     // Each note goes with its vote, so a note on a No is read as something to avoid. "There is an X I
     // hate" is about a person, not a taste, so it is not read: the round request marks that No instead.
     const cardNotes = round.suggestions.flatMap((x): NameNote[] => {
-      const { verdict, note } = state.ratings[x.name.id] ?? {};
+      const { verdict, note: savedNote } = state.ratings[x.name.id] ?? {};
+      const note = draft?.nameId === x.name.id ? draft.text : savedNote;
       const text = note?.trim();
       if (isPersonalNo(state, x.name.id)) return [];
       return text && verdict && verdict !== "taken" ? [{ nameId: x.name.id, verdict, note: text }] : [];
@@ -287,7 +311,7 @@ export function Rounds() {
             showSex={state.babySex === "unknown"}
             onFlip={() => flip(x.name.id)}
             onInfo={() => {
-              setWhyNotId(null);
+              closeWhyNot();
               setDetailsId(x.name.id);
             }}
             onRate={(verdict) => rate(x.name.id, verdict)}
@@ -346,7 +370,8 @@ export function Rounds() {
           allowNotes={allowNotes}
           onTaken={() => rate(whyNot.name.id, "taken")}
           onReason={(reason) => setWhyNot(whyNot.name.id, reason)}
-          onClose={() => setWhyNotId(null)}
+          onDraft={(text) => (whyNotDraft.current = { nameId: whyNot.name.id, text })}
+          onClose={closeWhyNot}
         />
       )}
     </div>
