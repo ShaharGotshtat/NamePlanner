@@ -39,6 +39,8 @@ export interface DashboardStats {
   roundFunnel: { round: number; runs: number }[];
   llmUsd: number;
   budgetDaysHit: number;
+  /** No votes in finished rounds and how they were explained, from rounds sent by the current version. */
+  noVotes: { rounds: number; roundsWithNote: number; no: number; chip: number; typed: number; personal: number };
 }
 
 export function spread(values: number[]): Spread | null {
@@ -102,7 +104,20 @@ export function dashboardStats(events: StoredEvent[], spend: SpendDay[], dailyBu
     roundRuns.set(round, (roundRuns.get(round) ?? new Set()).add(e.run));
   }
 
+  // Only rounds that carry the counts: older devices send pass and round alone.
+  const noVotes = { rounds: 0, roundsWithNote: 0, no: 0, chip: 0, typed: 0, personal: 0 };
+  for (const e of events) {
+    if (e.name !== "round_done" || e.props.no === undefined) continue;
+    noVotes.rounds++;
+    if (e.props.roundNote) noVotes.roundsWithNote++;
+    noVotes.no += prop(e, "no");
+    noVotes.chip += prop(e, "noChip");
+    noVotes.typed += prop(e, "noTyped");
+    noVotes.personal += prop(e, "noPersonal");
+  }
+
   return {
+    noVotes,
     visits: visitEvents.length,
     userDays,
     avgDailyUsers: visitsPerDay.length ? userDays / visitsPerDay.length : 0,

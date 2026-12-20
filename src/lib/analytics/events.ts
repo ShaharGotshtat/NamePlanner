@@ -13,7 +13,21 @@ const count = z.number().int().min(0).max(1000);
 export const eventSchema = z.discriminatedUnion("name", [
   z.object({ name: z.literal("visit"), props: z.object({ mobile: z.boolean() }) }),
   z.object({ name: z.literal("screen"), props: z.object({ step: z.enum(["welcome", "family", "preferences", "rounds", "summary"]) }) }),
-  z.object({ name: z.literal("round_done"), props: z.object({ pass: count, round: count }) }),
+  z.object({
+    name: z.literal("round_done"),
+    // Counts only, never the text. Optional: devices on an older version send pass and round alone.
+    props: z.object({
+      pass: count,
+      round: count,
+      /** No votes in the round, and how many of them were explained: by a one-tap reason, by typed text, or as a person. */
+      no: count.optional(),
+      noChip: count.optional(),
+      noTyped: count.optional(),
+      noPersonal: count.optional(),
+      /** The round got a round reason or a round note. */
+      roundNote: z.boolean().optional(),
+    }),
+  }),
   z.object({
     name: z.literal("finished"),
     props: z.object({ pass: count, interesting: count, unsure: count, no: count, taken: count }),

@@ -11,7 +11,8 @@ import { Mascot, ThinkingMascot, type MascotMood } from "../Mascot";
 import { Button, inputClass, Toggle } from "../ui";
 import { NameDetailsSheet } from "./NameDetailsSheet";
 import { RoundCard } from "./RoundCard";
-import { ROUND_REASONS, WhyNot } from "./WhyNot";
+import { ROUND_REASONS } from "@/lib/constants";
+import { WhyNot } from "./WhyNot";
 
 /** The header mascot mirrors the latest vote in this round. */
 const HEADER_MOOD: Record<Verdict | "start", MascotMood> = {

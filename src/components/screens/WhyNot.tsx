@@ -1,14 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { personalNoReason } from "@/lib/constants";
+import { personalNoReason, WHY_NOT_REASONS } from "@/lib/constants";
 import { inputClass } from "../ui";
-
-/** One-tap reasons for a No. Each one is sent with the vote as its note. */
-export const WHY_NOT_REASONS = ["פשוט לא אוהבים", "נפוץ מדי", "מיושן מדי"];
-
-/** The same reasons for a whole round, offered above the round note. */
-export const ROUND_REASONS = ["נפוצים מדי", "מיושנים מדי"];
 
 const chip = "min-h-11 rounded-full border-2 px-4 text-sm font-medium transition-colors";
 

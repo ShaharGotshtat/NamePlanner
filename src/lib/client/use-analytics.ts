@@ -1,9 +1,36 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Verdict } from "@/lib/types";
+import type { Rating, Suggestion, Verdict } from "@/lib/types";
+import { personalNoReason, WHY_NOT_REASONS } from "@/lib/constants";
 import { trackEvent } from "./analytics";
 import { shownSuggestions, type AppState } from "./state";
+
+export interface NoVoteCounts {
+  no: number;
+  noChip: number;
+  noTyped: number;
+  noPersonal: number;
+}
+
+/** How many of a round's No votes were explained, and how. Counts only: no name or text leaves the device. */
+export function noVoteCounts(suggestions: Suggestion[], ratings: Record<number, Rating>): NoVoteCounts {
+  const counts: NoVoteCounts = { no: 0, noChip: 0, noTyped: 0, noPersonal: 0 };
+  for (const x of suggestions) {
+    const { verdict, note } = ratings[x.name.id] ?? {};
+    if (verdict !== "no") continue;
+    counts.no++;
+    const text = note?.trim();
+    if (!text) continue;
+    if (text === personalNoReason(x.name.nameHe)) counts.noPersonal++;
+    else if (WHY_NOT_REASONS.includes(text)) counts.noChip++;
+    else counts.noTyped++;
+  }
+  return counts;
+}
+
+const ROUND_NOTE_PREFIX = "על הסבב:";
+const roundNoteCount = (notes: string[]) => notes.filter((n) => n.startsWith(ROUND_NOTE_PREFIX)).length;
 
 /** Sends the flow's anonymous usage events: visits, screens, finished rounds, preferences and summaries. */
 export function useAnalytics(state: AppState) {
@@ -42,10 +69,20 @@ export function useAnalytics(state: AppState) {
 
   const roundsDone = state.rounds.filter((r) => r.pass === state.pass && r.completed).length;
   const reported = useRef(new Set<string>());
+  // Round notes seen at the last finished round: a new one means this round got a round reason or note.
+  const roundNotesSeen = useRef(roundNoteCount(state.notes));
   useEffect(() => {
-    const key = `${state.pass}:${roundsDone}`;
+    const s = stateRef.current;
+    const key = `${s.pass}:${roundsDone}`;
     if (!roundsDone || reported.current.has(key)) return;
     reported.current.add(key);
-    trackEvent({ name: "round_done", props: { pass: state.pass, round: roundsDone } });
+    const round = s.rounds.filter((r) => r.pass === s.pass && r.completed)[roundsDone - 1];
+    const notes = roundNoteCount(s.notes);
+    const roundNote = notes > roundNotesSeen.current;
+    roundNotesSeen.current = notes;
+    trackEvent({
+      name: "round_done",
+      props: { pass: s.pass, round: roundsDone, ...noVoteCounts(round?.suggestions ?? [], s.ratings), roundNote },
+    });
   }, [state.pass, roundsDone]);
 }
