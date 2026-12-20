@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { chooseOurPick, pickDiverse, rankCandidates, ROUND_SIZE, roundPlanFor } from "@/lib/engine/round";
 import { featuresOf, nameSex } from "@/lib/names/catalog";
-import { findNoPatterns } from "@/lib/engine/no-patterns";
+import { findNoPatterns, type Vote } from "@/lib/engine/no-patterns";
+import type { NameEntry, RoundRequest } from "@/lib/types";
 import { checkText } from "@/lib/engine/requirements";
 import { commonness, COMMONNESS_LABELS, MEDIAN_RANK, VERY_RARE_RANK } from "@/lib/names/commonness";
 import { normalizeHebrew } from "@/lib/names/features";
@@ -143,88 +144,93 @@ describe("No votes", () => {
     expect(after.map((c) => c.score)).toEqual(base);
   });
 
-  it("needs three of four No names to share a trait", () => {
-    const endsInHe = girls.filter((n) => normalizeHebrew(n.nameHe).endsWith("ה"));
-    const other = girls.filter((n) => !normalizeHebrew(n.nameHe).endsWith("ה"));
-    const has = (list: typeof girls) => findNoPatterns(list, []).some((p) => p.trait === "ending" && p.value === "ה");
-    expect(has([...endsInHe.slice(0, 3), other[0]])).toBe(true);
-    expect(has([...endsInHe.slice(0, 2), ...other.slice(0, 2)])).toBe(false);
+  // Names with a set era, built from one girl's name so nothing else differs.
+  const base = girls.find((n) => n.styleAxes && featuresOf(n).syllables === 2)!;
+  let nextId = 9000;
+  const withEra = (era: number) => ({ ...base, id: nextId++, styleAxes: { ...base.styleAxes!, era } });
+  const vote = (entry: NameEntry, verdict: Vote["verdict"]): Vote => ({ entry, verdict });
+  const old = () => withEra(1);
+  const mid = () => withEra(3);
+
+  it("finds a trait the parent turns down while keeping names without it", () => {
+    const votes = [vote(old(), "no"), vote(old(), "no"), vote(old(), "no"), vote(mid(), "interesting"), vote(mid(), "unsure"), vote(mid(), "no")];
+    expect(findNoPatterns(votes)).toEqual([{ trait: "era", value: "old", label: "שם מיושן", count: 3 }]);
   });
 
-  it("finds a trait shared by three No names and pushes it down", () => {
-    const sameEnding = girls.filter((n) => normalizeHebrew(n.nameHe).endsWith("ה")).slice(0, 3);
-    expect(sameEnding).toHaveLength(3);
-    const ratings = sameEnding.map((n) => ({ nameId: n.id, verdict: "no" as const }));
-    const patterns = findNoPatterns(sameEnding, []);
-    expect(patterns.some((p) => p.trait === "ending" && p.value === "ה")).toBe(true);
-
-    const req = request({ shownIds: sameEnding.map((n) => n.id) });
-    const before = new Map(rankCandidates(names, req).map((c) => [c.entry.id, c.score]));
-    for (const c of rankCandidates(names, { ...req, ratings })) {
-      if (normalizeHebrew(c.entry.nameHe).endsWith("ה")) expect(c.score).toBeLessThan(before.get(c.entry.id)!);
-    }
+  it("learns nothing from a round where every name got a No", () => {
+    const votes = [old(), old(), old(), mid(), mid(), mid()].map((e) => vote(e, "no"));
+    expect(findNoPatterns(votes)).toEqual([]);
   });
 
-  it("leaves a No for someone they know (personal) out of the shared traits", () => {
-    const sameEnding = girls.filter((n) => normalizeHebrew(n.nameHe).endsWith("ה")).slice(0, 3);
-    const ratings = sameEnding.map((n, i) => ({ nameId: n.id, verdict: "no" as const, ...(i === 0 ? { personal: true } : {}) }));
-    const req = request({ shownIds: sameEnding.map((n) => n.id) });
-    const before = new Map(rankCandidates(names, req).map((c) => [c.entry.id, c.score]));
-    for (const c of rankCandidates(names, { ...req, ratings })) expect(c.score).toBe(before.get(c.entry.id));
+  it("needs two kept names without the trait, three Nos with it, and a clear gap", () => {
+    const oneKept = [vote(old(), "no"), vote(old(), "no"), vote(old(), "no"), vote(mid(), "interesting"), vote(mid(), "no")];
+    expect(findNoPatterns(oneKept)).toEqual([]);
+    const twoNos = [vote(old(), "no"), vote(old(), "no"), vote(mid(), "interesting"), vote(mid(), "unsure")];
+    expect(findNoPatterns(twoNos)).toEqual([]);
+    // Old names 3 of 4 No (75%), the others 3 of 5 No (60%): too small a gap to be a taste.
+    const noGap = [vote(old(), "no"), vote(old(), "no"), vote(old(), "no"), vote(old(), "unsure"), ...[1, 2, 3].map(() => vote(mid(), "no")), vote(mid(), "interesting"), vote(mid(), "unsure")];
+    expect(findNoPatterns(noGap)).toEqual([]);
   });
 
-  it("ignores a trait that a name marked Interesting also has", () => {
-    const sameEnding = girls.filter((n) => normalizeHebrew(n.nameHe).endsWith("ה")).slice(0, 4);
-    const patterns = findNoPatterns(sameEnding.slice(0, 3), [sameEnding[3]]);
-    expect(patterns.some((p) => p.trait === "ending" && p.value === "ה")).toBe(false);
+  it("pushes names with the trait down by 1, once", () => {
+    // A No moves scores only through patterns, so the run with two old Nos (no pattern) is the baseline.
+    const shown = [old(), old(), old(), mid(), mid()];
+    const target = withEra(2);
+    const pool = [...names, ...shown, target];
+    const kept = [{ nameId: shown[3].id, verdict: "interesting" as const }, { nameId: shown[4].id, verdict: "unsure" as const }];
+    const req = request({ babySex: "girl", shownIds: shown.map((n) => n.id) });
+    const scoreWith = (oldNos: number) =>
+      rankCandidates(pool, { ...req, ratings: [...shown.slice(0, oldNos).map((n) => ({ nameId: n.id, verdict: "no" as const })), ...kept] }).find((c) => c.entry.id === target.id)!.score;
+    expect(scoreWith(3)).toBeCloseTo(scoreWith(2) - 1);
+  });
+
+  it("leaves a No for someone they know (personal) out", () => {
+    const shown = [old(), old(), old(), mid(), mid()];
+    const target = withEra(2);
+    const pool = [...names, ...shown, target];
+    const kept = [{ nameId: shown[3].id, verdict: "interesting" as const }, { nameId: shown[4].id, verdict: "unsure" as const }];
+    const req = request({ babySex: "girl", shownIds: shown.map((n) => n.id) });
+    const nos = (personalFirst: boolean) => shown.slice(0, 3).map((n, i) => ({ nameId: n.id, verdict: "no" as const, ...(personalFirst && i === 0 ? { personal: true } : {}) }));
+    const score = (ratings: RoundRequest["ratings"]) => rankCandidates(pool, { ...req, ratings }).find((c) => c.entry.id === target.id)!.score;
+    expect(score([...nos(true), ...kept])).toBeCloseTo(score([...nos(false).slice(1), ...kept]));
+  });
+
+  it("never counts Hebrew origin, 2 syllables or popularity", () => {
+    const hebrewTwoSyllable = girls.filter((n) => n.origin === "hebrew" && featuresOf(n).syllables === 2 && (n.styleAxes?.era ?? 3) === 3);
+    const votes = [...hebrewTwoSyllable.slice(0, 5).map((e) => vote(e, "no")), vote(withEra(3), "interesting"), vote(withEra(3), "unsure")];
+    expect(findNoPatterns(votes)).toEqual([]);
   });
 
   describe("foreign names", () => {
-    const base = girls[0];
     // Like לורן, אנסטסיה, מילנה, ליז: four origins, so no single origin reaches three of four.
     const foreign = (["latin", "greek", "other", "english"] as const).map((origin, i) => ({
       ...base,
-      id: 9000 + i,
+      id: 9500 + i,
       origin,
       tags: { ...base.tags, hebrewWord: false },
     }));
     const hebrew = girls.filter((n) => n.origin === "hebrew");
+    const nos = (list: NameEntry[]) => list.map((e) => vote(e, "no"));
 
     it("count as one trait from four No votes, whatever the other votes", () => {
-      expect(findNoPatterns(foreign.slice(0, 3), []).some((p) => p.trait === "source")).toBe(false);
-      const patterns = findNoPatterns([...foreign, ...hebrew.slice(0, 6)], []);
+      expect(findNoPatterns(nos(foreign.slice(0, 3))).some((p) => p.trait === "source")).toBe(false);
+      const patterns = findNoPatterns(nos([...foreign, ...hebrew.slice(0, 6)]));
       expect(patterns.find((p) => p.trait === "source")).toMatchObject({ value: "foreign", label: "שם לועזי", count: 4 });
     });
 
     it("stop counting once a foreign name is marked Interesting", () => {
-      expect(findNoPatterns(foreign.slice(0, 4), [{ ...foreign[0], id: 9100 }]).some((p) => p.trait === "source")).toBe(false);
-    });
-
-    it("never make Hebrew names a pattern", () => {
-      const patterns = findNoPatterns(hebrew.slice(0, 6), []);
-      expect(patterns.some((p) => p.trait === "origin" || p.trait === "source")).toBe(false);
+      const votes = [...nos(foreign), vote({ ...foreign[0], id: 9600 }, "interesting")];
+      expect(findNoPatterns(votes).some((p) => p.trait === "source")).toBe(false);
     });
 
     it("are pushed below every Hebrew name after four No votes", () => {
-      const pool = [...names, ...foreign, { ...foreign[0], id: 9200, nameHe: "לונה" }];
+      const pool = [...names, ...foreign, { ...foreign[0], id: 9700, nameHe: "לונה" }];
       const ratings = foreign.map((n) => ({ nameId: n.id, verdict: "no" as const }));
       const ranked = rankCandidates(pool, request({ babySex: "girl", ratings, shownIds: foreign.map((n) => n.id) }));
       const at = (id: number) => ranked.findIndex((c) => c.entry.id === id);
       const lastHebrew = Math.max(...ranked.filter((c) => c.entry.origin === "hebrew").map((c) => at(c.entry.id)));
-      expect(at(9200)).toBeGreaterThan(lastHebrew);
+      expect(at(9700)).toBeGreaterThan(lastHebrew);
     });
-  });
-
-  it("never makes 2 syllables or a common name a pattern", () => {
-    const twoSyllableCommon = girls.filter((n) => featuresOf(n).syllables === 2 && commonness(n, "girl") === "common").slice(0, 4);
-    expect(twoSyllableCommon.length).toBeGreaterThanOrEqual(3);
-    const patterns = findNoPatterns(twoSyllableCommon, [], "girl");
-    expect(patterns.some((p) => p.trait === "syllables" && p.value === "2")).toBe(false);
-    expect(patterns.some((p) => p.trait === "popularity" && p.value === "common")).toBe(false);
-  });
-
-  it("needs at least three No votes", () => {
-    expect(findNoPatterns(girls.slice(0, 2), [])).toEqual([]);
   });
 });
 

@@ -5,7 +5,7 @@ import { normalizeHebrew } from "@/lib/names/features";
 import { genderCounterparts } from "@/lib/names/gender-pairs";
 import { evaluate, matchContext, type Evaluation, type MatchContext } from "./requirements";
 import { closest, profileOf, profileOfText, similarity, type NameProfile } from "./similarity";
-import { findNoPatterns, matchesPattern, type NoPattern } from "./no-patterns";
+import { findNoPatterns, matchesPattern, type NoPattern, type Vote } from "./no-patterns";
 
 export const ROUND_SIZE = 6;
 export const MODEL_CANDIDATES = 60;
@@ -18,11 +18,12 @@ export const MODEL_CANDIDATES_FOR_FIT = 90;
 export const modelCandidatesFor = (req: Pick<RoundRequest, "chips">) =>
   req.chips.fitsSiblings || req.chips.flowsWithSurname ? MODEL_CANDIDATES_FOR_FIT : MODEL_CANDIDATES;
 
-/** foreignNo: from 4 Nos on foreign names, more than met wishes and a liked style add, so foreign names all but leave the rounds. */
-const WEIGHTS = { want: 2, interesting: 3, unsure: 1, noPattern: -1.5, foreignNo: -6, reference: 1.5, sibling: 1, diversity: 2 };
+/**
+ * noPattern: a trait the No votes point to (see no-patterns.ts), counted once per name.
+ * foreignNo: from 4 Nos on foreign names, more than met wishes and a liked style add, so foreign names all but leave the rounds.
+ */
+const WEIGHTS = { want: 2, interesting: 3, unsure: 1, noPattern: -1, foreignNo: -6, reference: 1.5, sibling: 1, diversity: 2 };
 const LIKED_MATCH = 0.6;
-/** Traits overlap (a short name is also a 2-syllable name), so a name is pushed down for at most two of them. */
-const MAX_PATTERN_HITS = 2;
 
 export interface Candidate {
   entry: NameEntry;
@@ -42,26 +43,25 @@ interface Signals {
 function signalsFor(names: NameEntry[], req: RoundRequest): Signals {
   const byId = new Map(names.map((n) => [n.id, n]));
   const byVerdict: Signals["byVerdict"] = { interesting: [], unsure: [] };
-  const noEntries: NameEntry[] = [];
-  const interestingEntries: NameEntry[] = [];
+  const votes: Vote[] = [];
   for (const r of req.ratings) {
     const entry = byId.get(r.nameId);
     if (!entry || r.verdict === "taken") continue;
     // A No never pushes similar names down by itself: its note becomes an avoid wish through the
-    // free-text parser, and from 3 No votes their shared traits count (see no-patterns.ts).
+    // free-text parser, and the votes together can point to a trait (see no-patterns.ts).
     if (r.verdict === "no") {
       // A No for a person they know says nothing about the style, so it is left out of the patterns.
-      if (!r.personal) noEntries.push(entry);
+      if (!r.personal) votes.push({ entry, verdict: "no" });
       continue;
     }
-    if (r.verdict === "interesting") interestingEntries.push(entry);
+    votes.push({ entry, verdict: r.verdict });
     byVerdict[r.verdict].push(profileOf(entry));
   }
   const references = req.namesWeLike.map((n) => {
     const entry = findByName(names, n);
     return entry ? profileOf(entry) : profileOfText(n);
   });
-  const noPatterns = findNoPatterns(noEntries, interestingEntries, req.babySex);
+  const noPatterns = findNoPatterns(votes);
   return { ctx: matchContext(req, names), byVerdict, references, noPatterns };
 }
 
@@ -78,8 +78,8 @@ function score(entry: NameEntry, req: RoundRequest, signals: Signals): Candidate
     near(signals.byVerdict.unsure) * WEIGHTS.unsure +
     near(signals.references) * WEIGHTS.reference +
     near(signals.ctx.siblings) * WEIGHTS.sibling +
-    Math.min(MAX_PATTERN_HITS, signals.noPatterns.filter((p) => p.trait !== "source" && matchesPattern(entry, p, req.babySex)).length) * WEIGHTS.noPattern +
-    (signals.noPatterns.some((p) => p.trait === "source" && matchesPattern(entry, p, req.babySex)) ? WEIGHTS.foreignNo : 0);
+    (signals.noPatterns.some((p) => p.trait !== "source" && matchesPattern(entry, p)) ? WEIGHTS.noPattern : 0) +
+    (signals.noPatterns.some((p) => p.trait === "source" && matchesPattern(entry, p)) ? WEIGHTS.foreignNo : 0);
 
   if (liked && liked.score >= LIKED_MATCH) {
     evaluation.lines.push({
@@ -184,7 +184,7 @@ export function pickDiverse(candidates: Candidate[], babySex: RoundRequest["baby
   return picked;
 }
 
-/** What the No votes so far have in common, for the model prompt. */
+/** The traits the votes so far show the parent turns down, for the model prompt. */
 export const noPatternsFor = (names: NameEntry[], req: RoundRequest) => signalsFor(names, req).noPatterns;
 
 /** The reason shows as one line under the name, so it is kept short. */
