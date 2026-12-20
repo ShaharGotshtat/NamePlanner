@@ -12,6 +12,8 @@ interface Props {
   allowNotes: boolean;
   onTaken: () => void;
   onReason: (reason: string) => void;
+  /** Each change to the typed reason, so it is saved even if the bar closes without the save button. */
+  onDraft: (text: string) => void;
   onClose: () => void;
 }
 
@@ -19,7 +21,7 @@ interface Props {
  * Asks why after a No, without blocking the board: it sits at the bottom of the screen and goes
  * away when another card is flipped or voted on. Answering is optional.
  */
-export function WhyNot({ nameHe, allowNotes, onTaken, onReason, onClose }: Props) {
+export function WhyNot({ nameHe, allowNotes, onTaken, onReason, onDraft, onClose }: Props) {
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState("");
   const save = () => (text.trim() ? onReason(text.trim()) : onClose());
@@ -53,7 +55,10 @@ export function WhyNot({ nameHe, allowNotes, onTaken, onReason, onClose }: Props
               className={`${inputClass} text-base sm:text-sm`}
               maxLength={200}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                onDraft(e.target.value);
+              }}
               placeholder="למשל: דומה מדי לבת הדודה"
               aria-label={`למה לא ${nameHe}`}
             />
