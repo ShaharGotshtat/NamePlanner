@@ -1,14 +1,15 @@
-import type { BabySex, NameEntry } from "@/lib/types";
+import type { NameEntry } from "@/lib/types";
 import { featuresOf } from "@/lib/names/catalog";
-import { commonness, COMMONNESS_LABELS, type Commonness } from "@/lib/names/commonness";
 import { hasHebrewSource } from "./requirements";
 
-/** Below this many No votes there is too little to tell a pattern from chance. */
-export const MIN_NO_VOTES = 3;
-/** Share of the No names that must have the trait: 3 of 3, 3 of 4, 4 of 5. */
-const MIN_SHARE = 0.75;
-
-export type PatternTrait = "ending" | "syllables" | "length" | "origin" | "source" | "style" | "theme" | "popularity";
+/**
+ * What the No votes teach (Shahar, 2026-12-20). A trait counts only when the parent turns down names that have it
+ * and keeps names that don't: a round where every name got a No says "none of these", not which trait.
+ * Simulated on 400 parents per case (project files no-patterns/narrow-rule-sim.ts): a parent who says No at random to 70-100% of names
+ * gets a pattern in 0-8% of searches (16% at 50%), and a real dislike of old-fashioned, modern or long names is caught in
+ * 26-98% of searches after 2-3 rounds. To be checked against the no_vote reasons once there is enough data.
+ */
+export type PatternTrait = "era" | "length" | "source";
 
 export interface NoPattern {
   trait: PatternTrait;
@@ -18,47 +19,53 @@ export interface NoPattern {
   count: number;
 }
 
-const lengthBand = (letters: number) => (letters <= 3 ? "short" : letters >= 5 ? "long" : "medium");
-
-const LABELS: Record<PatternTrait, (value: string) => string> = {
-  ending: (v) => `מסתיים ב-${v}`,
-  syllables: (v) => `${v} הברות`,
-  length: (v) => ({ short: "שם קצר", medium: "שם באורך בינוני", long: "שם ארוך" })[v] ?? v,
-  origin: (v) => `מקור: ${v}`,
-  source: () => "שם לועזי",
-  style: (v) => `סגנון: ${v}`,
-  theme: (v) => `נושא: ${v}`,
-  popularity: (v) => (v in COMMONNESS_LABELS ? `שם ${COMMONNESS_LABELS[v as Commonness]}` : v),
-};
-
-/** Every trait value a name has. A name can have several themes. */
-function traitsOf(entry: NameEntry, babySex: BabySex): [PatternTrait, string][] {
-  const f = featuresOf(entry);
-  return [
-    ["ending", f.ending],
-    // Most names shown have 2 syllables, and round 1 starts from common names, so a run of Nos on them is
-    // chance, not a wish (Shahar, 2026-12-17). Popularity wishes come from the round's "נפוצים מדי" chip.
-    ...(f.syllables === 2 ? [] : [["syllables", String(f.syllables)] as [PatternTrait, string]]),
-    ["length", lengthBand(f.letters)],
-    // Hebrew and Aramaic origins never make a pattern (Shahar, 2026-12-17): most names shown are Hebrew,
-    // so a run of Hebrew Nos is chance, not a wish.
-    ...(hasHebrewSource(entry) ? [] : [["origin", entry.origin] as [PatternTrait, string]]),
-    ...(hasHebrewSource(entry) ? [] : [["source", "foreign"] as [PatternTrait, string]]),
-    ["style", entry.tags.style],
-    ...(commonness(entry, babySex) === "common" ? [] : [["popularity", commonness(entry, babySex)] as [PatternTrait, string]]),
-    ...entry.tags.meaningCategories.map((c): [PatternTrait, string] => ["theme", c]),
-  ];
+interface TraitDef {
+  trait: PatternTrait;
+  value: string;
+  label: string;
+  has: (e: NameEntry) => boolean;
 }
 
-const key = (trait: PatternTrait, value: string) => `${trait}:${value}`;
-
 /**
- * Traits that most No names share and no Interesting name has.
- * A trait an Interesting name also has is not what the parent is rejecting.
+ * Only traits that say something about taste. Era comes from CBS data (1-5, see name-style.tsv); names without
+ * style scores have no era. Short names (1 syllable) are left out: so few are shown that the rule never has enough votes.
  */
-export function findNoPatterns(noNames: NameEntry[], interestingNames: NameEntry[], babySex: BabySex = "unknown"): NoPattern[] {
-  const foreign = foreignPattern(noNames, interestingNames);
-  return [...(foreign ? [foreign] : []), ...sharedTraits(noNames, interestingNames, babySex)];
+const TRAITS: TraitDef[] = [
+  { trait: "era", value: "old", label: "שם מיושן", has: (e) => !!e.styleAxes && e.styleAxes.era <= 2 },
+  { trait: "era", value: "modern", label: "שם מודרני", has: (e) => !!e.styleAxes && e.styleAxes.era >= 4 },
+  { trait: "length", value: "long", label: "שם ארוך (3 הברות ומעלה)", has: (e) => featuresOf(e).syllables >= 3 },
+];
+
+/** No votes on names with the trait needed before it counts. */
+export const MIN_NO_VOTES = 3;
+/** Share of the names shown with the trait that got a No. */
+const MIN_NO_RATE = 0.75;
+/** Names without the trait marked Interesting or Not sure: what shows the parent is choosing, not rejecting everything. */
+const MIN_KEPT_WITHOUT = 2;
+/** How much higher the No rate must be with the trait than without it. Below this, random Nos made patterns. */
+const MIN_GAP = 0.45;
+
+export interface Vote {
+  entry: NameEntry;
+  verdict: "no" | "interesting" | "unsure";
+}
+
+export function findNoPatterns(votes: Vote[]): NoPattern[] {
+  const foreign = foreignPattern(votes);
+  return [...(foreign ? [foreign] : []), ...contrastTraits(votes)];
+}
+
+function contrastTraits(votes: Vote[]): NoPattern[] {
+  const noRate = (list: Vote[]) => (list.length ? list.filter((v) => v.verdict === "no").length / list.length : 0);
+  return TRAITS.flatMap(({ trait, value, label, has }): NoPattern[] => {
+    const withTrait = votes.filter((v) => has(v.entry));
+    const without = votes.filter((v) => !has(v.entry));
+    const count = withTrait.filter((v) => v.verdict === "no").length;
+    const kept = without.filter((v) => v.verdict !== "no").length;
+    const ok =
+      count >= MIN_NO_VOTES && noRate(withTrait) >= MIN_NO_RATE && kept >= MIN_KEPT_WITHOUT && noRate(withTrait) - noRate(without) >= MIN_GAP;
+    return ok ? [{ trait, value, label, count }] : [];
+  });
 }
 
 /** No votes on foreign names after which foreign names all but leave the rounds (Shahar, 2026-12-17). */
@@ -69,29 +76,14 @@ export const FOREIGN_NO_VOTES = 4;
  * single origin. They count as one trait, "שם לועזי": from 4 Nos on foreign names, whatever the other votes,
  * unless a foreign name was marked Interesting. There is no Hebrew side to this rule.
  */
-function foreignPattern(noNames: NameEntry[], interestingNames: NameEntry[]): NoPattern | null {
-  if (interestingNames.some((e) => !hasHebrewSource(e))) return null;
-  const count = noNames.filter((e) => !hasHebrewSource(e)).length;
-  return count >= FOREIGN_NO_VOTES ? { trait: "source", value: "foreign", label: LABELS.source("foreign"), count } : null;
+function foreignPattern(votes: Vote[]): NoPattern | null {
+  const foreign = votes.filter((v) => !hasHebrewSource(v.entry));
+  if (foreign.some((v) => v.verdict === "interesting")) return null;
+  const count = foreign.filter((v) => v.verdict === "no").length;
+  return count >= FOREIGN_NO_VOTES ? { trait: "source", value: "foreign", label: "שם לועזי", count } : null;
 }
 
-function sharedTraits(noNames: NameEntry[], interestingNames: NameEntry[], babySex: BabySex): NoPattern[] {
-  if (noNames.length < MIN_NO_VOTES) return [];
-  const liked = new Set(interestingNames.flatMap((e) => traitsOf(e, babySex).map(([t, v]) => key(t, v))));
-  const counts = new Map<string, { trait: PatternTrait; value: string; count: number }>();
-  for (const entry of noNames) {
-    for (const [trait, value] of new Map(traitsOf(entry, babySex).map(([t, v]) => [key(t, v), [t, v] as const])).values()) {
-      const k = key(trait, value);
-      const current = counts.get(k) ?? { trait, value, count: 0 };
-      counts.set(k, { ...current, count: current.count + 1 });
-    }
-  }
-  const needed = Math.max(MIN_NO_VOTES, Math.ceil(noNames.length * MIN_SHARE));
-  return [...counts.entries()]
-    .filter(([k, c]) => c.trait !== "source" && c.value && c.count >= needed && !liked.has(k))
-    .map(([, c]) => ({ ...c, label: LABELS[c.trait](c.value) }))
-    .sort((a, b) => b.count - a.count);
+export function matchesPattern(entry: NameEntry, pattern: NoPattern): boolean {
+  if (pattern.trait === "source") return !hasHebrewSource(entry);
+  return !!TRAITS.find((t) => t.trait === pattern.trait && t.value === pattern.value)?.has(entry);
 }
-
-export const matchesPattern = (entry: NameEntry, pattern: NoPattern, babySex: BabySex = "unknown") =>
-  traitsOf(entry, babySex).some(([t, v]) => t === pattern.trait && v === pattern.value);

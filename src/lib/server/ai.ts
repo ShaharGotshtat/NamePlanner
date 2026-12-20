@@ -299,7 +299,7 @@ Parent's free-text wishes as understood: ${req.profile ? asData(req.profile.summ
 Sibling names: ${req.family.filter((f) => f.relation === "sibling" && looksLikeName(f.name)).map((f) => asData(f.name, 60)).join(", ") || "none"}${surname ? `\nFamily surname: ${surname}` : ""}
 </parent_input>${fitTasks ? `\n${fitTasks}` : ""}
 Verdicts so far: ${ratedNames.join(", ") || "none"}
-What the No names have in common, and no Interesting name has: ${patterns.join(", ") || "nothing yet"}
+Traits the votes show the parent turns down (names with them got No, names without them were kept): ${patterns.join(", ") || "nothing yet"}
 
 Candidates, best first by our ranking:
 ${candidates.map((c) => describeCandidate(c, req.babySex)).join("\n")}`;
