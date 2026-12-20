@@ -37,6 +37,16 @@ create table if not exists daily_spend (
   alert_sent  boolean not null default false
 );
 
+-- Model spend per budget month (YYYY-MM, Israel time) and model family (sonnet, haiku). Each family has its own
+-- monthly budget; daily_spend above keeps the day totals for the dashboard.
+create table if not exists model_spend (
+  month       text not null,
+  model       text not null,
+  usd_spent   numeric(10, 4) not null default 0,
+  alert_sent  boolean not null default false,
+  primary key (month, model)
+);
+
 create table if not exists app_settings (
   key    text primary key,
   value  text not null
@@ -75,6 +85,7 @@ create index if not exists events_at on events (at);
 -- The app connects to Postgres directly as the table owner, so RLS with no policies blocks the API without affecting the app.
 alter table names enable row level security;
 alter table daily_spend enable row level security;
+alter table model_spend enable row level security;
 alter table app_settings enable row level security;
 alter table qa_checks enable row level security;
 alter table reports enable row level security;

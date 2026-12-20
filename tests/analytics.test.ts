@@ -39,7 +39,7 @@ describe("dashboardStats", () => {
       ev(RUN_B, "screen", { step: "family" }),
       ev(RUN_B, "finished", { pass: 1, interesting: 1, unsure: 1, no: 5, taken: 1 }),
     ];
-    const s = dashboardStats(events, [{ date: "2026-11-18", usd: 4 }], 3);
+    const s = dashboardStats(events, [{ date: "2026-11-18", usd: 4 }]);
     expect(s.visits).toBe(2);
     expect(s.userDays).toBe(1);
     expect(s.roundsFallback).toBe(1);
@@ -50,7 +50,6 @@ describe("dashboardStats", () => {
     expect(s.sharedRuns).toBe(1);
     expect(s.shareChannels.whatsapp).toBe(1);
     expect(s.goAgainRuns).toBe(1);
-    expect(s.budgetDaysHit).toBe(1);
   });
 });
 
@@ -78,7 +77,6 @@ describe("No vote explanations", () => {
         ev(RUN_B, "round_done", { pass: 1, round: 1, no: 6, noChip: 2, noTyped: 0, noPersonal: 1, roundNote: false }),
       ],
       [],
-      3,
     );
     expect(s.noVotes).toEqual({ rounds: 2, roundsWithNote: 1, no: 10, chip: 3, typed: 1, personal: 1 });
   });

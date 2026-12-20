@@ -3,7 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 import { modelFailureOccurrence, sendInBackground } from "./github-errors";
 import { currentRequestId, log } from "./request-id";
-import { budgetLeft, recordSpend } from "./spend";
+import { type BudgetModel, budgetLeft, recordSpend } from "./spend";
 
 export const MODELS = {
   pick: "claude-sonnet-5-5",
@@ -23,6 +23,8 @@ const USD_PER_MTOK: Record<Model, { input: number; output: number }> = {
   "claude-sonnet-5-5": { input: 2, output: 10 },
   "claude-haiku-5-5": { input: 0.1, output: 0.5 },
 };
+
+const BUDGET: Record<Model, BudgetModel> = { "claude-sonnet-5-5": "sonnet", "claude-haiku-5-5": "haiku" };
 
 let client: Anthropic | null | undefined;
 const getClient = () => (client ??= process.env.ANTHROPIC_API_KEY ? new Anthropic() : null);
@@ -61,9 +63,10 @@ export async function structuredCall<T extends z.ZodType>(call: StructuredCall<T
   let maxTokens = call.maxTokens;
   let failure: Failure | null = null;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-    if (!(await budgetLeft())) {
-      log.warn(`${call.model} skipped: daily budget is spent`);
-      return reportFailure(call.model, { kind: "budget spent", detail: "The daily model budget is spent." });
+    const budget = BUDGET[call.model];
+    if (!(await budgetLeft(budget))) {
+      log.warn(`${call.model} skipped: monthly ${budget} budget is spent`);
+      return reportFailure(call.model, { kind: "budget spent", detail: `The monthly ${budget} budget is spent.` });
     }
     try {
       const started = Date.now();
@@ -76,7 +79,7 @@ export async function structuredCall<T extends z.ZodType>(call: StructuredCall<T
         ...(THINKING_OFF[call.model] ? { thinking: THINKING_OFF[call.model] } : {}),
       });
       const price = USD_PER_MTOK[call.model];
-      await recordSpend((response.usage.input_tokens * price.input + response.usage.output_tokens * price.output) / 1e6);
+      await recordSpend(BUDGET[call.model], (response.usage.input_tokens * price.input + response.usage.output_tokens * price.output) / 1e6);
       const text = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
       const usage = `stop_reason ${response.stop_reason}, ${response.usage.output_tokens} of ${maxTokens} output tokens`;
       // How long each call takes, so a slow wait between rounds can be traced to its call.

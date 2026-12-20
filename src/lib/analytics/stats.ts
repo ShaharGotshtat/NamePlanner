@@ -38,7 +38,6 @@ export interface DashboardStats {
   /** Runs that completed each round of their first pass. */
   roundFunnel: { round: number; runs: number }[];
   llmUsd: number;
-  budgetDaysHit: number;
   /** No votes in finished rounds and how they were explained, from rounds sent by the current version. */
   noVotes: { rounds: number; roundsWithNote: number; no: number; chip: number; typed: number; personal: number };
 }
@@ -56,10 +55,10 @@ export function spread(values: number[]): Spread | null {
 
 const FUNNEL_STEPS = ["welcome", "family", "preferences", "rounds", "summary"] as const;
 
-/** Israel time, so a day on the dashboard matches the budget day. */
+/** Israel time, so a day on the dashboard matches the spend day. */
 export const israelDay = (at: Date) => at.toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
 
-export function dashboardStats(events: StoredEvent[], spend: SpendDay[], dailyBudget: number): DashboardStats {
+export function dashboardStats(events: StoredEvent[], spend: SpendDay[]): DashboardStats {
   const runsWith = (match: (e: StoredEvent) => boolean) => new Set(events.filter(match).map((e) => e.run));
   const visitEvents = events.filter((e) => e.name === "visit");
 
@@ -141,6 +140,5 @@ export function dashboardStats(events: StoredEvent[], spend: SpendDay[], dailyBu
       .map(([round, runs]) => ({ round, runs: runs.size }))
       .sort((a, b) => a.round - b.round),
     llmUsd: spend.reduce((a, d) => a + d.usd, 0),
-    budgetDaysHit: spend.filter((d) => d.usd >= dailyBudget).length,
   };
 }

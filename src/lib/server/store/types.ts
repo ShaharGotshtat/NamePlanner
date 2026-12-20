@@ -31,10 +31,13 @@ export interface Report {
 export interface Store {
   loadNames(): Promise<NameEntry[]>;
   getSetting(key: string): Promise<string | null>;
-  getSpend(day: string): Promise<number>;
+  /** Adds to the day's total, kept for the dashboard. Returns the new total. */
   addSpend(day: string, usd: number): Promise<number>;
-  /** True only for the call that first marks the day's alert as sent. */
-  claimSpendAlert(day: string): Promise<boolean>;
+  /** A model family's spend in a budget month (YYYY-MM). */
+  getModelSpend(month: string, model: string): Promise<number>;
+  addModelSpend(month: string, model: string, usd: number): Promise<number>;
+  /** True only for the call that first marks the month's alert for that model as sent. */
+  claimModelSpendAlert(month: string, model: string): Promise<boolean>;
   addReport(report: Report): Promise<void>;
   /** How many reports wait for the next daily email. */
   countReports(): Promise<number>;

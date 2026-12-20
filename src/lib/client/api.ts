@@ -41,7 +41,7 @@ async function post<T>(path: string, body: unknown, token: string | null, signal
   return response.json();
 }
 
-export const startSession = () => post<WithToken<{ open: boolean }>>("/api/session", {}, null);
+export const startSession = () => post<WithToken<object>>("/api/session", {}, null);
 
 // Each response carries the session token with updated counters. Requests that use the token run one at a
 // time, and a caller holding a token that a later response replaced sends the newest one instead, so two

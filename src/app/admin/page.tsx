@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { dashboardStats, israelDay, type Spread } from "@/lib/analytics/stats";
 import { chipLabel } from "@/lib/engine/chips";
 import { errorReportingHealth } from "@/lib/server/github-errors";
-import { dailyBudget } from "@/lib/server/spend";
+import { monthSpend } from "@/lib/server/spend";
 import { getStore } from "@/lib/server/store";
 import type { ChipId } from "@/lib/types";
 import { AutoRefresh } from "./AutoRefresh";
@@ -35,13 +35,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const since = range === "all" ? null : new Date(Date.now() - Number(range) * 24 * 60 * 60 * 1000);
 
   const store = getStore();
-  const [events, spend, budget, reporting] = await Promise.all([
+  const [events, spend, month, reporting] = await Promise.all([
     store.listEvents(since),
     store.listSpend(since ? israelDay(since) : null),
-    dailyBudget(),
+    monthSpend(),
     errorReportingHealth(),
   ]);
-  const s = dashboardStats(events, spend, budget);
+  const s = dashboardStats(events, spend);
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-6">
@@ -134,7 +134,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <Row label="חיפוש נוסף אחרי סיכום" value={`${fmt(s.goAgainRuns)} (${pct(s.goAgainRuns, s.finishedRuns)})`} />
           <Row label="זמן חציוני עד סיום" value={s.medianMinutesToFinish === null ? "–" : `${fmt(s.medianMinutesToFinish, 1)} דק'`} />
           <Row label="'הבחירה שלנו' התקבלה / נדחתה" value={`${fmt(s.ourPickAccepted)} / ${fmt(s.ourPickDismissed)}`} />
-          <Row label="ימים שבהם נגמר התקציב היומי" value={`${fmt(s.budgetDaysHit)} (תקציב ${usd(budget)})`} />
+          {month.map((m) => (
+            <Row key={m.model} label={`${m.model === "sonnet" ? "Sonnet" : "Haiku"} החודש`} value={`${usd(m.spent)} מתוך ${usd(m.budget)}`} />
+          ))}
           <Row label="סבבים בלי מודל (גיבוי)" value={`${fmt(s.roundsFallback)} מתוך ${fmt(s.roundsLlm + s.roundsFallback)}`} />
         </dl>
       </Panel>
