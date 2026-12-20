@@ -7,6 +7,7 @@ import { chipLabel } from "@/lib/engine/chips";
 import { errorReportingHealth } from "@/lib/server/github-errors";
 import { creditOutSince } from "@/lib/server/credit";
 import { modelConfigured } from "@/lib/server/llm";
+import { log } from "@/lib/server/request-id";
 import { monthSpend } from "@/lib/server/spend";
 import { getStore } from "@/lib/server/store";
 import type { ChipId } from "@/lib/types";
@@ -28,6 +29,7 @@ const SHARE_LABELS = { whatsapp: "וואטסאפ", copy: "העתקה", share: "�
 
 const fmt = (n: number, digits = 0) => n.toLocaleString("he-IL", { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const pct = (part: number, whole: number) => (whole ? `${fmt((100 * part) / whole)}%` : "–");
+const PART_TIMEOUT_MS = 20_000;
 const usd = (n: number) => `$${n.toFixed(2)}`;
 const israelTime = (d: Date) =>
   d.toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -39,12 +41,24 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const since = range === "all" ? null : new Date(Date.now() - Number(range) * 24 * 60 * 60 * 1000);
 
   const store = getStore();
+  // Each part has its own time limit, so one slow query or request shows a line instead of a 504 for the whole page.
+  const failed: string[] = [];
+  const part = <T,>(label: string, promise: Promise<T>, fallback: T): Promise<T> =>
+    Promise.race([
+      promise,
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`timed out after ${PART_TIMEOUT_MS / 1000}s`)), PART_TIMEOUT_MS)),
+    ]).catch((error: unknown) => {
+      const reason = error instanceof Error ? error.message : String(error);
+      log.error(`/admin: ${label} failed: ${reason}`);
+      failed.push(`${label} (${reason})`);
+      return fallback;
+    });
   const [events, spend, month, creditOut, reporting] = await Promise.all([
-    store.listEvents(since),
-    store.listSpend(since ? israelDay(since) : null),
-    monthSpend(),
-    creditOutSince(),
-    errorReportingHealth(),
+    part("אירועים", store.listEvents(since), []),
+    part("עלויות יומיות", store.listSpend(since ? israelDay(since) : null), []),
+    part("תקציב חודשי", monthSpend(), []),
+    part("מצב קרדיט", creditOutSince(), null),
+    part("דיווח תקלות", errorReportingHealth(), { ok: false, message: "הבדיקה לא הסתיימה." }),
   ]);
   const s = dashboardStats(events, spend);
 
@@ -67,6 +81,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </nav>
       </header>
       <p className="mt-1 text-sm text-ink-soft">מתעדכן כל דקה. ימים לפי שעון ישראל.</p>
+      {failed.length > 0 && (
+        <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800 ring-1 ring-red-200" role="alert">
+          לא נטען: {failed.join(", ")}. שאר הנתונים בעמוד חלקיים.
+        </p>
+      )}
       <p className={`mt-3 rounded-xl px-3 py-2 text-sm ring-1 ${reporting.ok ? "ring-line" : "bg-red-50 text-red-800 ring-red-200"}`} role="status">
         דיווח תקלות ל-GitHub: {reporting.message}
       </p>
