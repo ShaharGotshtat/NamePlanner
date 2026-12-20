@@ -31,6 +31,9 @@ export interface Report {
 export interface Store {
   loadNames(): Promise<NameEntry[]>;
   getSetting(key: string): Promise<string | null>;
+  /** Stores the value only when the key has none, so the first time is kept. */
+  setSettingIfMissing(key: string, value: string): Promise<void>;
+  clearSetting(key: string): Promise<void>;
   /** Adds to the day's total, kept for the dashboard. Returns the new total. */
   addSpend(day: string, usd: number): Promise<number>;
   /** A model family's spend in a budget month (YYYY-MM). */

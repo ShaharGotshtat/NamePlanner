@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
+import { isCreditError, markCreditOk, markCreditOut } from "./credit";
 import { modelFailureOccurrence, sendInBackground } from "./github-errors";
 import { currentRequestId, log } from "./request-id";
 import { type BudgetModel, budgetLeft, recordSpend } from "./spend";
@@ -78,6 +79,7 @@ export async function structuredCall<T extends z.ZodType>(call: StructuredCall<T
         output_config: { format: zodOutputFormat(call.format ?? call.schema), effort: "low" },
         ...(THINKING_OFF[call.model] ? { thinking: THINKING_OFF[call.model] } : {}),
       });
+      await markCreditOk();
       const price = USD_PER_MTOK[call.model];
       await recordSpend(BUDGET[call.model], (response.usage.input_tokens * price.input + response.usage.output_tokens * price.output) / 1e6);
       const text = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
@@ -98,6 +100,7 @@ export async function structuredCall<T extends z.ZodType>(call: StructuredCall<T
     } catch (error) {
       if (!(error instanceof Anthropic.APIError)) throw error;
       log.error(`${call.model} API error ${error.status}: ${error.message}`);
+      if (isCreditError(error.message)) await markCreditOut();
       return reportFailure(call.model, { kind: `API error ${error.status ?? "network"}`, detail: error.message });
     }
   }

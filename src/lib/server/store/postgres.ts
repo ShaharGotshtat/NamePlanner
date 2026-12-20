@@ -67,6 +67,14 @@ export function postgresStore(url: string): Store {
       return Number(row.usd_spent);
     },
 
+    setSettingIfMissing: async (key, value) => {
+      await sql`insert into app_settings (key, value) values (${key}, ${value}) on conflict (key) do nothing`;
+    },
+
+    clearSetting: async (key) => {
+      await sql`delete from app_settings where key = ${key}`;
+    },
+
     getModelSpend: async (month, model) => {
       const [row] = await sql<{ usd_spent: string }[]>`
         select usd_spent from model_spend where month = ${month} and model = ${model}`;
