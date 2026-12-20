@@ -60,7 +60,7 @@ describe("No vote explanations", () => {
 
   it("counts a round's No votes by how they were explained", () => {
     const counts = noVoteCounts(round, {
-      1: { nameId: 1, verdict: "no", note: "מיושן מדי" },
+      1: { nameId: 1, verdict: "no", note: "מיושן" },
       2: { nameId: 2, verdict: "no", note: "יש תמר שאני שונא.ת" },
       3: { nameId: 3, verdict: "no", note: "מזכיר לי מישהי" },
       4: { nameId: 4, verdict: "no" },
@@ -98,7 +98,7 @@ describe("No vote reasons", () => {
     const votes = noVotes(
       [suggestion(1, "נועה"), suggestion(2, "תמר"), suggestion(3, "שירה"), suggestion(4, "יעל")],
       {
-        1: { nameId: 1, verdict: "no", note: "מיושן מדי" },
+        1: { nameId: 1, verdict: "no", note: "מיושן" },
         2: { nameId: 2, verdict: "no", note: "יש תמר שאני שונא.ת" },
         3: { nameId: 3, verdict: "no", note: "דומה מדי לאורית, ושירה לא מתאים ללוי" },
         4: { nameId: 4, verdict: "no" },
@@ -106,7 +106,7 @@ describe("No vote reasons", () => {
       ["אורית", "לוי"],
     );
     expect(votes).toEqual([
-      { nameId: 1, nameHe: "נועה", reasonKind: "chip", reason: "מיושן מדי" },
+      { nameId: 1, nameHe: "נועה", reasonKind: "chip", reason: "מיושן" },
       { nameId: 2, nameHe: "תמר", reasonKind: "personal", reason: null },
       { nameId: 3, nameHe: "שירה", reasonKind: "typed", reason: "דומה מדי [שם], ושירה לא מתאים [שם]" },
       { nameId: 4, nameHe: "יעל", reasonKind: "none", reason: null },

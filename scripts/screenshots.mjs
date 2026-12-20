@@ -101,7 +101,7 @@ const SCREENS = {
     await toBoard(p);
     await flipCards(p, 2);
     await p.getByRole('radio', { name: 'לא' }).first().click(T);
-    await p.getByText('פשוט לא אוהבים').waitFor(T);
+    await p.getByText('לא אהבתי').waitFor(T);
     await p.waitForTimeout(600); // the bar's flip-in animation
     return { fullPage: false };
   },

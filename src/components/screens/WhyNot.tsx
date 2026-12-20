@@ -4,7 +4,7 @@ import { useState } from "react";
 import { personalNoReason, WHY_NOT_REASONS } from "@/lib/constants";
 import { inputClass } from "../ui";
 
-const chip = "min-h-11 rounded-full border-2 px-4 text-sm font-medium transition-colors";
+const chip = "min-h-11 rounded-full border-2 px-3 text-sm font-medium transition-colors";
 
 interface Props {
   nameHe: string;
@@ -64,7 +64,7 @@ export function WhyNot({ nameHe, allowNotes, onTaken, onReason, onClose }: Props
         ) : (
           <div className="mt-2 flex flex-wrap gap-2">
             <button className={`${chip} border-line bg-white hover:border-lavender-dark/50`} onClick={onTaken}>
-              תפוס אצלנו במשפחה
+              תפוס במשפחה
             </button>
             {allowNotes &&
               [...WHY_NOT_REASONS, personalNoReason(nameHe)].map((reason) => (
