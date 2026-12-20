@@ -1,12 +1,20 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readStyles } from "./styles";
 import { linkCode } from "../src/lib/links";
 import { averageBirthYear, eraOfYear } from "../src/lib/names/era";
 import type { MeaningCategory, NameEntry, Origin, Style, YearStat } from "../src/lib/types";
 
-/** Names given to fewer babies than this in 2000-2024 are too rare for the lists. */
-const MIN_BABIES = 50;
+/** Start of the window for a name's sex ratio and totals. */
 const FROM_YEAR = 2000;
+/**
+ * CBS names to add to the list. A name stays in the list once it is in it, so a name only needs to be here
+ * for the build that adds it; keeping it here does no harm. Each one needs a row in data/name-content.tsv.
+ * Being in the list does not put a name in the game: the game rule below decides that.
+ */
+const NAMES_TO_ADD = new Set([
+  // Dec 2026: 20+ babies in 2020-2024, content reviewed by Keren.
+  "לאיו", "מון", "אליאם", "אלאורי", "אולי", "אודם", "תלם", "קאיה", "ניגון", "דיאן", "מוסיא", "מאודי", "מל", "רועה", "ליהוא", "ניקו", "בילי", "ניסל", "מאילי", "רובין", "נצר", "ניה", "זושא", "נירי", "מיילו", "ניאו", "אייבי",
+]);
 /** The game proposes only names given to at least NAMES_IN_GAME_MIN_BABIES_COUNT babies in the last NAMES_IN_GAME_LOOKBACK_YEARS CBS years. */
 const NAMES_IN_GAME_MIN_BABIES_COUNT = 20;
 const NAMES_IN_GAME_LOOKBACK_YEARS = 5;
@@ -149,9 +157,16 @@ function recentSexRatio(m: Map<number, { F: number; M: number }>): number {
   return boys / (boys + total(m, "F"));
 }
 
+/** The names already in the list (the current data/names.json, which the DB is loaded from). None is ever dropped. */
+const alreadyListed = new Set<string>(
+  existsSync("data/names.json") ? (JSON.parse(readFileSync("data/names.json", "utf8")) as NameEntry[]).map((n) => n.nameHe) : [],
+);
+const notInCbs = [...alreadyListed, ...NAMES_TO_ADD].filter((name) => !counts.has(name));
+if (notInCbs.length) throw new Error(`Names in the list or in NAMES_TO_ADD that are not in the CBS data: ${notInCbs.join(", ")}`);
+
 const chosen = [...counts]
   .map(([name, m]) => ({ name, m, girls: total(m, "F"), boys: total(m, "M") }))
-  .filter((c) => c.girls + c.boys >= MIN_BABIES)
+  .filter((c) => alreadyListed.has(c.name) || NAMES_TO_ADD.has(c.name))
   .sort((a, b) => b.girls + b.boys - (a.girls + a.boys) || a.name.localeCompare(b.name, "he"));
 
 const missing = chosen.filter((c) => !content.has(c.name)).map((c) => c.name);
@@ -257,5 +272,5 @@ const names: NameEntry[] = chosen.map(({ name, m }, i) => {
 writeFileSync("data/names.json", JSON.stringify(names));
 const unstyled = names.filter((n) => !n.styleAxes).map((n) => n.nameHe);
 if (unstyled.length) console.warn(`No style scores yet for ${unstyled.length} names (run npm run styles:score): ${unstyled.join(", ")}`);
-console.log(`Wrote ${names.length} names to data/names.json (CBS ${FROM_YEAR}-${lastYear}, at least ${MIN_BABIES} babies)`);
+console.log(`Wrote ${names.length} names to data/names.json (${alreadyListed.size} already listed, ${[...NAMES_TO_ADD].filter((n) => !alreadyListed.has(n)).length} added)`);
 console.log(`${names.filter((n) => n.nameInGame).length} of them are in the game (at least ${NAMES_IN_GAME_MIN_BABIES_COUNT} babies in ${lastYear - NAMES_IN_GAME_LOOKBACK_YEARS + 1}-${lastYear})`);
