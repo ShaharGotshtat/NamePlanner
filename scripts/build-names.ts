@@ -4,20 +4,11 @@ import { linkCode } from "../src/lib/links";
 import { averageBirthYear, eraOfYear } from "../src/lib/names/era";
 import type { MeaningCategory, NameEntry, Origin, Style, YearStat } from "../src/lib/types";
 
-/** Names given to fewer babies than this in 2000-2024 are too rare for the lists. */
-const MIN_BABIES = 50;
 const FROM_YEAR = 2000;
 /** The game proposes only names given to at least NAMES_IN_GAME_MIN_BABIES_COUNT babies in the last NAMES_IN_GAME_LOOKBACK_YEARS CBS years. */
 const NAMES_IN_GAME_MIN_BABIES_COUNT = 20;
 const NAMES_IN_GAME_LOOKBACK_YEARS = 5;
 const NOT_RANKED = 9999;
-/**
- * Names below MIN_BABIES that Keren reviewed and approved by hand (Dec 2026: 20+ babies in 2020-2024).
- * New names join the list only by being added here, never automatically.
- */
-const ADDED_BY_HAND = new Set([
-  "לאיו", "מון", "אליאם", "אלאורי", "אולי", "אודם", "תלם", "קאיה", "ניגון", "דיאן", "מוסיא", "מאודי", "מל", "רועה", "ליהוא", "ניקו", "בילי", "ניסל", "מאילי", "רובין", "נצר", "ניה", "זושא", "נירי", "מיילו", "ניאו", "אייבי",
-]);
 /** Single words CBS lists that are really half of a double name (בת שבע, היא-לי, שר שלום). */
 const FRAGMENTS = new Set(["בת", "שבע", "היא", "שר"]);
 /** CBS spellings that the site shows under another spelling only, without listing the CBS one. */
@@ -158,14 +149,13 @@ function recentSexRatio(m: Map<number, { F: number; M: number }>): number {
 
 const chosen = [...counts]
   .map(([name, m]) => ({ name, m, girls: total(m, "F"), boys: total(m, "M") }))
-  .filter((c) => c.girls + c.boys >= MIN_BABIES || ADDED_BY_HAND.has(c.name))
+  // The list is the names we curated: every name with its own row in name-content.tsv. No baby-count cutoff,
+  // so a name joins only when someone adds its row, and the build never drops one by itself.
+  .filter((c) => content.has(c.name) && !content.get(c.name)!.reading_of)
   .sort((a, b) => b.girls + b.boys - (a.girls + a.boys) || a.name.localeCompare(b.name, "he"));
 
-const notInCbs = [...ADDED_BY_HAND].filter((name) => !counts.has(name));
-if (notInCbs.length) throw new Error(`Names added by hand that are not in the CBS data: ${notInCbs.join(", ")}`);
-
-const missing = chosen.filter((c) => !content.has(c.name)).map((c) => c.name);
-if (missing.length) throw new Error(`No content for ${missing.length} names: ${missing.join(", ")}`);
+const notInCbs = [...content.keys()].filter((name) => !content.get(name)!.reading_of && !FRAGMENTS.has(name) && !counts.has(SHOWN_AS[name] ?? name));
+if (notInCbs.length) throw new Error(`Names in name-content.tsv that are not in the CBS data: ${notInCbs.join(", ")}`);
 
 // Style scores, one row per name. A name without a row keeps the coarse style tag only.
 const styles = readStyles();
@@ -267,5 +257,5 @@ const names: NameEntry[] = chosen.map(({ name, m }, i) => {
 writeFileSync("data/names.json", JSON.stringify(names));
 const unstyled = names.filter((n) => !n.styleAxes).map((n) => n.nameHe);
 if (unstyled.length) console.warn(`No style scores yet for ${unstyled.length} names (run npm run styles:score): ${unstyled.join(", ")}`);
-console.log(`Wrote ${names.length} names to data/names.json (CBS ${FROM_YEAR}-${lastYear}, at least ${MIN_BABIES} babies, plus ${ADDED_BY_HAND.size} added by hand)`);
+console.log(`Wrote ${names.length} names to data/names.json (every name with its own row in data/name-content.tsv)`);
 console.log(`${names.filter((n) => n.nameInGame).length} of them are in the game (at least ${NAMES_IN_GAME_MIN_BABIES_COUNT} babies in ${lastYear - NAMES_IN_GAME_LOOKBACK_YEARS + 1}-${lastYear})`);
