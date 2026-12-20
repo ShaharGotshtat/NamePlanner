@@ -17,6 +17,8 @@ vi.mock("@/lib/server/spend", () => ({ budgetLeft: async () => true, recordSpend
 const { structuredCall } = await import("@/lib/server/llm");
 const { resetErrorReportingForTests } = await import("@/lib/server/github-errors");
 const { handler, HttpError } = await import("@/lib/server/http");
+const { creditOutSince } = await import("@/lib/server/credit");
+const { default: Anthropic } = await import("@anthropic-ai/sdk");
 
 const schema = z.object({ summary: z.string() });
 const call = { model: "claude-haiku-5-5" as const, system: "s", prompt: "p", schema, maxTokens: 100 };
@@ -49,6 +51,17 @@ describe("model calls", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
+  });
+
+  it("marks the models off when the Anthropic credit runs out, and back on after a success", async () => {
+    mockGitHub();
+    const MockApiError = Anthropic.APIError as unknown as new (message: string) => Error;
+    create.mockRejectedValueOnce(new MockApiError("Your credit balance is too low to access the Anthropic API."));
+    await expect(structuredCall(call)).resolves.toBeNull();
+    expect(await creditOutSince()).toBeInstanceOf(Date);
+    create.mockResolvedValueOnce(answer('{"summary":"ok"}'));
+    await expect(structuredCall(call)).resolves.toEqual({ summary: "ok" });
+    expect(await creditOutSince()).toBeNull();
   });
 
   it("retry a cut-off answer with more room instead of failing the request", async () => {

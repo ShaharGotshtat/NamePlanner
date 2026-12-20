@@ -5,7 +5,9 @@ import type { ReactNode } from "react";
 import { dashboardStats, israelDay, type Spread } from "@/lib/analytics/stats";
 import { chipLabel } from "@/lib/engine/chips";
 import { errorReportingHealth } from "@/lib/server/github-errors";
-import { dailyBudget } from "@/lib/server/spend";
+import { creditOutSince } from "@/lib/server/credit";
+import { modelConfigured } from "@/lib/server/llm";
+import { monthSpend } from "@/lib/server/spend";
 import { getStore } from "@/lib/server/store";
 import type { ChipId } from "@/lib/types";
 import { AutoRefresh } from "./AutoRefresh";
@@ -27,6 +29,8 @@ const SHARE_LABELS = { whatsapp: "וואטסאפ", copy: "העתקה", share: "�
 const fmt = (n: number, digits = 0) => n.toLocaleString("he-IL", { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const pct = (part: number, whole: number) => (whole ? `${fmt((100 * part) / whole)}%` : "–");
 const usd = (n: number) => `$${n.toFixed(2)}`;
+const israelTime = (d: Date) =>
+  d.toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   await connection();
@@ -35,13 +39,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const since = range === "all" ? null : new Date(Date.now() - Number(range) * 24 * 60 * 60 * 1000);
 
   const store = getStore();
-  const [events, spend, budget, reporting] = await Promise.all([
+  const [events, spend, month, creditOut, reporting] = await Promise.all([
     store.listEvents(since),
     store.listSpend(since ? israelDay(since) : null),
-    dailyBudget(),
+    monthSpend(),
+    creditOutSince(),
     errorReportingHealth(),
   ]);
-  const s = dashboardStats(events, spend, budget);
+  const s = dashboardStats(events, spend);
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-6">
@@ -65,6 +70,26 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <p className={`mt-3 rounded-xl px-3 py-2 text-sm ring-1 ${reporting.ok ? "ring-line" : "bg-red-50 text-red-800 ring-red-200"}`} role="status">
         דיווח תקלות ל-GitHub: {reporting.message}
       </p>
+      {month.map((m) => {
+        const label = m.model === "sonnet" ? "Sonnet (בחירת שמות בסבבים)" : "Haiku (טקסט חופשי והערות)";
+        const active = modelConfigured() && !creditOut && m.spent < m.budget;
+        const state = !modelConfigured()
+          ? "כבוי: ANTHROPIC_API_KEY לא מוגדר"
+          : creditOut
+            ? `כבוי: נגמר הקרדיט בחשבון Anthropic (מאז ${israelTime(creditOut)}). חוזר אחרי טעינה ב-Console`
+            : m.spent >= m.budget
+              ? "כבוי: נגמר התקציב החודשי, חוזר ב-1 לחודש"
+              : "פעיל";
+        return (
+          <p
+            key={m.model}
+            className={`mt-2 rounded-xl px-3 py-2 text-sm ring-1 ${active ? "ring-line" : "bg-red-50 text-red-800 ring-red-200"}`}
+            role="status"
+          >
+            {label}: {state}. החודש {usd(m.spent)} מתוך {usd(m.budget)}.
+          </p>
+        );
+      })}
 
       <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Tile label="כניסות" value={fmt(s.visits)} />
@@ -134,7 +159,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <Row label="חיפוש נוסף אחרי סיכום" value={`${fmt(s.goAgainRuns)} (${pct(s.goAgainRuns, s.finishedRuns)})`} />
           <Row label="זמן חציוני עד סיום" value={s.medianMinutesToFinish === null ? "–" : `${fmt(s.medianMinutesToFinish, 1)} דק'`} />
           <Row label="'הבחירה שלנו' התקבלה / נדחתה" value={`${fmt(s.ourPickAccepted)} / ${fmt(s.ourPickDismissed)}`} />
-          <Row label="ימים שבהם נגמר התקציב היומי" value={`${fmt(s.budgetDaysHit)} (תקציב ${usd(budget)})`} />
           <Row label="סבבים בלי מודל (גיבוי)" value={`${fmt(s.roundsFallback)} מתוך ${fmt(s.roundsLlm + s.roundsFallback)}`} />
         </dl>
       </Panel>

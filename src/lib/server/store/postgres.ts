@@ -59,11 +59,6 @@ export function postgresStore(url: string): Store {
       return row?.value ?? null;
     },
 
-    getSpend: async (day) => {
-      const [row] = await sql<{ usd_spent: string }[]>`select usd_spent from daily_spend where date = ${day}`;
-      return row ? Number(row.usd_spent) : 0;
-    },
-
     addSpend: async (day, usd) => {
       const [row] = await sql<{ usd_spent: string }[]>`
         insert into daily_spend (date, usd_spent) values (${day}, ${usd})
@@ -72,11 +67,33 @@ export function postgresStore(url: string): Store {
       return Number(row.usd_spent);
     },
 
-    claimSpendAlert: async (day) => {
+    setSettingIfMissing: async (key, value) => {
+      await sql`insert into app_settings (key, value) values (${key}, ${value}) on conflict (key) do nothing`;
+    },
+
+    clearSetting: async (key) => {
+      await sql`delete from app_settings where key = ${key}`;
+    },
+
+    getModelSpend: async (month, model) => {
+      const [row] = await sql<{ usd_spent: string }[]>`
+        select usd_spent from model_spend where month = ${month} and model = ${model}`;
+      return row ? Number(row.usd_spent) : 0;
+    },
+
+    addModelSpend: async (month, model, usd) => {
+      const [row] = await sql<{ usd_spent: string }[]>`
+        insert into model_spend (month, model, usd_spent) values (${month}, ${model}, ${usd})
+        on conflict (month, model) do update set usd_spent = model_spend.usd_spent + excluded.usd_spent
+        returning usd_spent`;
+      return Number(row.usd_spent);
+    },
+
+    claimModelSpendAlert: async (month, model, level) => {
       const rows = await sql`
-        update daily_spend set alert_sent = true
-        where date = ${day} and not alert_sent
-        returning date`;
+        update model_spend set alert_level = ${level}
+        where month = ${month} and model = ${model} and alert_level < ${level}
+        returning month`;
       return rows.length > 0;
     },
 

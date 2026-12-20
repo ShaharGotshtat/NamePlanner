@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { startSession } from "@/lib/client/api";
 import { resumePatch } from "@/lib/client/navigation";
 import { useApp } from "@/lib/client/state";
@@ -19,16 +19,15 @@ const SEXES: { id: BabySex; label: string }[] = [
 
 export function Welcome() {
   const { state, update } = useApp();
-  const [open, setOpen] = useState<boolean | null>(null);
 
   useEffect(() => {
     startSession()
-      .then(({ open, token }) => {
-        setOpen(open);
+      .then(({ token }) => {
         // Coming back through the logo keeps the running session, so its limits carry on.
         update((s) => (s.resumeStep && s.token ? {} : { token }));
       })
-      .catch(() => setOpen(true));
+      // A failed start is retried by the first request that needs a token.
+      .catch(() => {});
   }, [update]);
 
   const derived = state.dueDerived;
@@ -79,16 +78,11 @@ export function Welcome() {
       )}
 
       {state.resumeStep ? (
-        // Back from the logo: the search already started, so the daily budget does not block it.
-        <Button className="mt-8 w-full text-lg" disabled={state.babySex === null} onClick={resume}>
+                <Button className="mt-8 w-full text-lg" disabled={state.babySex === null} onClick={resume}>
           להמשיך מאיפה שעצרנו
         </Button>
-      ) : open === false ? (
-        <p className="mt-8 rounded-2xl bg-white p-4 text-center font-medium">
-          היום כבר מלא אצלנו. נשמח לראותכם מחר!
-        </p>
       ) : (
-        <Button className="mt-8 w-full text-lg" disabled={!canStart(state.babySex, open)} onClick={start}>
+        <Button className="mt-8 w-full text-lg" disabled={!canStart(state.babySex)} onClick={start}>
           בואו נתחיל!
         </Button>
       )}

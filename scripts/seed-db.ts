@@ -35,7 +35,6 @@ await sql.begin(async (tx) => {
     recent_ranks: n.recentRanks ? tx.json({ ...n.recentRanks }) : null,
   }));
   for (let i = 0; i < rows.length; i += 200) await tx`insert into names ${tx(rows.slice(i, i + 200))}`;
-  await tx`insert into app_settings (key, value) values ('daily_budget_usd', '3') on conflict (key) do nothing`;
 });
 
 console.log(`Loaded ${names.length} names into the database.`);
