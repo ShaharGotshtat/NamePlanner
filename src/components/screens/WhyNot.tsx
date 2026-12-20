@@ -4,7 +4,7 @@ import { useState } from "react";
 import { personalNoReason, WHY_NOT_REASONS } from "@/lib/constants";
 import { inputClass } from "../ui";
 
-const chip = "min-h-11 rounded-full border-2 px-4 text-sm font-medium transition-colors";
+const chip = "min-h-11 rounded-full border-2 px-3 text-sm font-medium transition-colors";
 
 interface Props {
   nameHe: string;
