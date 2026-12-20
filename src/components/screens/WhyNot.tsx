@@ -64,7 +64,7 @@ export function WhyNot({ nameHe, allowNotes, onTaken, onReason, onClose }: Props
         ) : (
           <div className="mt-2 flex flex-wrap gap-2">
             <button className={`${chip} border-line bg-white hover:border-lavender-dark/50`} onClick={onTaken}>
-              תפוס אצלנו במשפחה
+              תפוס במשפחה
             </button>
             {allowNotes &&
               [...WHY_NOT_REASONS, personalNoReason(nameHe)].map((reason) => (

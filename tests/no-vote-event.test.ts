@@ -20,8 +20,8 @@ describe("the events endpoint", () => {
   });
 
   it("leaves a one-tap reason as it is", async () => {
-    await send({ pass: 1, round: 1, nameId: byName("אסתר").id, nameHe: "אסתר", reasonKind: "chip", reason: "מיושן מדי" });
+    await send({ pass: 1, round: 1, nameId: byName("אסתר").id, nameHe: "אסתר", reasonKind: "chip", reason: "מיושן" });
     const saved = (await getStore().listEvents(null)).filter((e) => e.name === "no_vote").at(-1)!;
-    expect(saved.props.reason).toBe("מיושן מדי");
+    expect(saved.props.reason).toBe("מיושן");
   });
 });

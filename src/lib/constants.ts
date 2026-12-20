@@ -13,7 +13,7 @@ export const ROUNDS_PER_PASS = 3;
  * the name's style: it is not read as a wish and does not count toward the No patterns.
  */
 /** One-tap reasons for a No. Each one is sent with the vote as its note. */
-export const WHY_NOT_REASONS = ["פשוט לא אוהבים", "נפוץ מדי", "מיושן מדי"];
+export const WHY_NOT_REASONS = ["לא אהבתי", "נפוץ", "מיושן"];
 
 /** The same reasons for a whole round, offered above the round note. */
 export const ROUND_REASONS = ["נפוצים מדי", "מיושנים מדי"];
