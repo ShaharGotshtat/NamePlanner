@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readStyles } from "./styles";
 import { linkCode } from "../src/lib/links";
 import { averageBirthYear, eraOfYear } from "../src/lib/names/era";
@@ -147,15 +147,32 @@ function recentSexRatio(m: Map<number, { F: number; M: number }>): number {
   return boys / (boys + total(m, "F"));
 }
 
+/** Babies given the name in the last NAMES_IN_GAME_LOOKBACK_YEARS CBS years. */
+const recentBabies = (m: Map<number, { F: number; M: number }>) =>
+  [...m].filter(([y]) => y > lastYear - NAMES_IN_GAME_LOOKBACK_YEARS).reduce((s, [, c]) => s + c.F + c.M, 0);
+
+/** The names in the list before this build (the current data/names.json): they are never dropped. */
+const alreadyListed = new Set<string>(
+  existsSync("data/names.json") ? (JSON.parse(readFileSync("data/names.json", "utf8")) as NameEntry[]).map((n) => n.nameHe) : [],
+);
+
 const chosen = [...counts]
   .map(([name, m]) => ({ name, m, girls: total(m, "F"), boys: total(m, "M") }))
-  // The list is the names we curated: every name with its own row in name-content.tsv. No baby-count cutoff,
-  // so a name joins only when someone adds its row, and the build never drops one by itself.
-  .filter((c) => content.has(c.name) && !content.get(c.name)!.reading_of)
+  // A name is in the list if it is already in it (the build never drops a name by itself), or if it passes
+  // the game rule AND has a reviewed content row (the build never adds a bare name by itself).
+  .filter((c) => alreadyListed.has(c.name) || (recentBabies(c.m) >= NAMES_IN_GAME_MIN_BABIES_COUNT && content.has(c.name)))
   .sort((a, b) => b.girls + b.boys - (a.girls + a.boys) || a.name.localeCompare(b.name, "he"));
 
-const notInCbs = [...content.keys()].filter((name) => !content.get(name)!.reading_of && !FRAGMENTS.has(name) && !counts.has(SHOWN_AS[name] ?? name));
-if (notInCbs.length) throw new Error(`Names in name-content.tsv that are not in the CBS data: ${notInCbs.join(", ")}`);
+const droppedFromCbs = [...alreadyListed].filter((name) => !chosen.some((c) => c.name === name));
+if (droppedFromCbs.length) throw new Error(`Names already in the list are missing from the CBS data: ${droppedFromCbs.join(", ")}`);
+
+const missing = chosen.filter((c) => !content.has(c.name)).map((c) => c.name);
+if (missing.length) throw new Error(`No content for ${missing.length} names: ${missing.join(", ")}`);
+
+const waiting = [...counts]
+  .filter(([name, m]) => !alreadyListed.has(name) && !content.has(name) && recentBabies(m) >= NAMES_IN_GAME_MIN_BABIES_COUNT)
+  .map(([name]) => name);
+if (waiting.length) console.warn(`Pass the game rule but have no content row yet, so they are not added: ${waiting.join(", ")}`);
 
 // Style scores, one row per name. A name without a row keeps the coarse style tag only.
 const styles = readStyles();
@@ -243,7 +260,7 @@ const names: NameEntry[] = chosen.map(({ name, m }, i) => {
       links: links([c.links, ...originals.map((o) => o.links)].join(",")),
     },
     stats,
-    nameInGame: [...m].filter(([y]) => y > lastYear - NAMES_IN_GAME_LOOKBACK_YEARS).reduce((s, [, c]) => s + c.F + c.M, 0) >= NAMES_IN_GAME_MIN_BABIES_COUNT,
+    nameInGame: recentBabies(m) >= NAMES_IN_GAME_MIN_BABIES_COUNT,
     recentRanks: {
       from: recentFrom,
       to: lastYear,
@@ -257,5 +274,5 @@ const names: NameEntry[] = chosen.map(({ name, m }, i) => {
 writeFileSync("data/names.json", JSON.stringify(names));
 const unstyled = names.filter((n) => !n.styleAxes).map((n) => n.nameHe);
 if (unstyled.length) console.warn(`No style scores yet for ${unstyled.length} names (run npm run styles:score): ${unstyled.join(", ")}`);
-console.log(`Wrote ${names.length} names to data/names.json (every name with its own row in data/name-content.tsv)`);
+console.log(`Wrote ${names.length} names to data/names.json (${alreadyListed.size} already listed, plus new names with at least ${NAMES_IN_GAME_MIN_BABIES_COUNT} babies in ${lastYear - NAMES_IN_GAME_LOOKBACK_YEARS + 1}-${lastYear})`);
 console.log(`${names.filter((n) => n.nameInGame).length} of them are in the game (at least ${NAMES_IN_GAME_MIN_BABIES_COUNT} babies in ${lastYear - NAMES_IN_GAME_LOOKBACK_YEARS + 1}-${lastYear})`);
