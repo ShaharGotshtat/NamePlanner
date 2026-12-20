@@ -99,6 +99,26 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <Panel title="ערוץ שיתוף">
           <Bars rows={(Object.keys(SHARE_LABELS) as (keyof typeof SHARE_LABELS)[]).map((c) => ({ label: SHARE_LABELS[c], value: s.shareChannels[c] }))} />
         </Panel>
+        <Panel title="הסברים לפסילות">
+          {s.noVotes.no ? (
+            <>
+              <Bars
+                rows={[
+                  { label: "סיבה בלחיצה", value: s.noVotes.chip },
+                  { label: "טקסט חופשי", value: s.noVotes.typed },
+                  { label: "יש מישהו בשם הזה", value: s.noVotes.personal },
+                  { label: "בלי הסבר", value: s.noVotes.no - s.noVotes.chip - s.noVotes.typed - s.noVotes.personal },
+                ]}
+                base={s.noVotes.no}
+              />
+              <p className="mt-3 text-sm text-ink-soft">
+                {fmt(s.noVotes.no)} פסילות, {pct(s.noVotes.chip + s.noVotes.typed + s.noVotes.personal, s.noVotes.no)} עם הסבר. הערה על הסבב: {fmt(s.noVotes.roundsWithNote)} מתוך {fmt(s.noVotes.rounds)} סבבים.
+              </p>
+            </>
+          ) : (
+            <Empty />
+          )}
+        </Panel>
         <Panel title="העדפות נפוצות">
           {s.topChips.length ? (
             <Bars rows={s.topChips.map((c) => ({ label: chipLabel(c.chip as ChipId), value: c.runs }))} />

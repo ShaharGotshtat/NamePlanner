@@ -59,7 +59,8 @@ create table if not exists reports (
 );
 
 -- Anonymous usage events for the dashboard. daily is a random id made on the device and replaced every day (unique
--- users per day); run is a random id for one search. props hold counts and choice ids only, never names or text.
+-- users per day); run is a random id for one search. props hold counts and choice ids only, except no_vote events
+-- (since 2026-12-20): the rejected name with its one-tap reason or the note typed on it.
 create table if not exists events (
   id          bigserial primary key,
   at          timestamptz not null default now(),
