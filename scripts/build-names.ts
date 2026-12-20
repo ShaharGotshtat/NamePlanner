@@ -4,8 +4,7 @@ import { linkCode } from "../src/lib/links";
 import { averageBirthYear, eraOfYear } from "../src/lib/names/era";
 import type { MeaningCategory, NameEntry, Origin, Style, YearStat } from "../src/lib/types";
 
-/** Names given to fewer babies than this in 2000-2024 are too rare for the lists. */
-const MIN_BABIES = 50;
+/** Start of the window for a name's sex ratio and totals. */
 const FROM_YEAR = 2000;
 /** The game proposes only names given to at least NAMES_IN_GAME_MIN_BABIES_COUNT babies in the last NAMES_IN_GAME_LOOKBACK_YEARS CBS years. */
 const NAMES_IN_GAME_MIN_BABIES_COUNT = 20;
@@ -149,9 +148,25 @@ function recentSexRatio(m: Map<number, { F: number; M: number }>): number {
   return boys / (boys + total(m, "F"));
 }
 
+/**
+ * The list is data/name-content.tsv: every name with its own row there (not a spelling merged into another
+ * name, not a fragment). To add a name, add its row; a name leaves the list only when its row is deleted.
+ * Being in the list does not put a name in the game: the game rule above decides that.
+ *
+ * TODO: this is temporary, while the list holds only the names we wrote content for. Once the full CBS data
+ * goes into the DB (every name, with or without content), clean this up: drop the name-content.tsv filter
+ * below and the checks built around it, and let a missing content row mean a name without content.
+ * Keep the game rule (NAMES_IN_GAME_MIN_BABIES_COUNT / NAMES_IN_GAME_LOOKBACK_YEARS) that decides
+ * which names are in the game.
+ */
+const listed = [...content.values()].filter((c) => !c.reading_of && !FRAGMENTS.has(c.name)).map((c) => c.name);
+const notInCbs = listed.filter((name) => !counts.has(name));
+if (notInCbs.length) throw new Error(`Names in data/name-content.tsv that are not in the CBS data: ${notInCbs.join(", ")}`);
+const listedNames = new Set(listed);
+
 const chosen = [...counts]
   .map(([name, m]) => ({ name, m, girls: total(m, "F"), boys: total(m, "M") }))
-  .filter((c) => c.girls + c.boys >= MIN_BABIES)
+  .filter((c) => listedNames.has(c.name))
   .sort((a, b) => b.girls + b.boys - (a.girls + a.boys) || a.name.localeCompare(b.name, "he"));
 
 const missing = chosen.filter((c) => !content.has(c.name)).map((c) => c.name);
@@ -257,5 +272,5 @@ const names: NameEntry[] = chosen.map(({ name, m }, i) => {
 writeFileSync("data/names.json", JSON.stringify(names));
 const unstyled = names.filter((n) => !n.styleAxes).map((n) => n.nameHe);
 if (unstyled.length) console.warn(`No style scores yet for ${unstyled.length} names (run npm run styles:score): ${unstyled.join(", ")}`);
-console.log(`Wrote ${names.length} names to data/names.json (CBS ${FROM_YEAR}-${lastYear}, at least ${MIN_BABIES} babies)`);
+console.log(`Wrote ${names.length} names to data/names.json (every name with its own row in data/name-content.tsv)`);
 console.log(`${names.filter((n) => n.nameInGame).length} of them are in the game (at least ${NAMES_IN_GAME_MIN_BABIES_COUNT} babies in ${lastYear - NAMES_IN_GAME_LOOKBACK_YEARS + 1}-${lastYear})`);
