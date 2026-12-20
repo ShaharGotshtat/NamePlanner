@@ -36,14 +36,16 @@ function traitsOf(entry: NameEntry, babySex: BabySex): [PatternTrait, string][] 
   const f = featuresOf(entry);
   return [
     ["ending", f.ending],
-    ["syllables", String(f.syllables)],
+    // Most names shown have 2 syllables, and round 1 starts from common names, so a run of Nos on them is
+    // chance, not a wish (Shahar, 2026-12-17). Popularity wishes come from the round's "נפוצים מדי" chip.
+    ...(f.syllables === 2 ? [] : [["syllables", String(f.syllables)] as [PatternTrait, string]]),
     ["length", lengthBand(f.letters)],
     // Hebrew and Aramaic origins never make a pattern (Shahar, 2026-12-17): most names shown are Hebrew,
     // so a run of Hebrew Nos is chance, not a wish.
     ...(hasHebrewSource(entry) ? [] : [["origin", entry.origin] as [PatternTrait, string]]),
     ...(hasHebrewSource(entry) ? [] : [["source", "foreign"] as [PatternTrait, string]]),
     ["style", entry.tags.style],
-    ["popularity", commonness(entry, babySex)],
+    ...(commonness(entry, babySex) === "common" ? [] : [["popularity", commonness(entry, babySex)] as [PatternTrait, string]]),
     ...entry.tags.meaningCategories.map((c): [PatternTrait, string] => ["theme", c]),
   ];
 }
