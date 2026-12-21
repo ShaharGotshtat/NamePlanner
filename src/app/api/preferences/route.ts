@@ -4,7 +4,7 @@ import { handler, readBody, readSession } from "@/lib/server/http";
 import { currentRequestId, log } from "@/lib/server/request-id";
 import { getNames } from "@/lib/server/names";
 import { preferencesRequestSchema } from "@/lib/server/schemas";
-import { canCallModel, freeTextAllowed, signProfile, verifiedProfile } from "@/lib/server/token";
+import { canParseText, freeTextAllowed, signProfile, verifiedProfile } from "@/lib/server/token";
 
 export const POST = handler(async (request) => {
   const session = readSession(request);
@@ -18,7 +18,7 @@ export const POST = handler(async (request) => {
   }
   // The text can't be parsed, but the flow goes on with the chips, so the user sees a notice with the request ID.
   const unavailable = { body: { status: "unavailable", errorId: currentRequestId() }, session };
-  if (!canCallModel(session)) {
+  if (!canParseText(session)) {
     log.warn("preferences unavailable: session call limit reached");
     sendInBackground(
       modelFailureOccurrence("preferences", "session call limit reached", "Free text not parsed. The user sees a notice with this error ID.", currentRequestId()),
@@ -26,7 +26,7 @@ export const POST = handler(async (request) => {
     return unavailable;
   }
 
-  session.calls++;
+  session.parses = (session.parses ?? 0) + 1;
   const previous = verifiedProfile(input.previous);
   const result = await parsePreferences({ ...input, texts, previous }, input.nameNotes.length ? await getNames() : []);
   if (!result) return unavailable;

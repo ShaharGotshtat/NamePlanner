@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeToken, encodeToken, LIMITS, newSession } from "@/lib/server/token";
+import { canCallModel, canParseText, decodeToken, encodeToken, LIMITS, newSession } from "@/lib/server/token";
 
 describe("session token", () => {
   it("round-trips the limit counters", () => {
@@ -16,5 +16,17 @@ describe("session token", () => {
   it("expires after a day", () => {
     const session = newSession(0);
     expect(decodeToken(encodeToken(session), LIMITS.sessionTtlMs + 1)).toBeNull();
+  });
+
+  it("counts free-text reads apart from round picks", () => {
+    const roundsUsedUp = { ...newSession(), calls: LIMITS.callsPerSession };
+    expect(canCallModel(roundsUsedUp)).toBe(false);
+    expect(canParseText(roundsUsedUp)).toBe(true);
+    expect(canParseText({ ...newSession(), parses: LIMITS.parsesPerSession })).toBe(false);
+  });
+
+  it("accepts a token issued before free-text reads had their own counter", () => {
+    const { parses: _, ...old } = { ...newSession(), calls: 20 };
+    expect(canParseText(decodeToken(encodeToken(old))!)).toBe(true);
   });
 });
