@@ -5,13 +5,23 @@ import type { ParsedProfile } from "@/lib/types";
 export interface SessionClaims {
   sid: string;
   iat: number;
+  /** Sonnet calls: round picks and the summary's pick reason. */
   calls: number;
+  /** Haiku calls that read the free text and vote notes. Missing on tokens issued before it was split out. */
+  parses?: number;
   flags: number;
   reports: number[];
 }
 
+/**
+ * A search (one pass) makes at most 4 Sonnet calls (3 rounds + the summary's pick) and 4 Haiku calls
+ * (the preferences screen + the notes after each round, all of a round's notes in one call). The two
+ * counters are separate, so rounds never use up the free-text budget: 20 Sonnet calls = 5 full searches,
+ * 40 Haiku calls = 10 searches with notes after every round, at under $0.001 each.
+ */
 export const LIMITS = {
   callsPerSession: 20,
+  parsesPerSession: 40,
   flagsBeforeFreeTextOff: 2,
   reportsPerHour: 5,
   sessionTtlMs: 24 * 60 * 60 * 1000,
@@ -27,7 +37,7 @@ function secret(): string {
 const sign = (payload: string) => createHmac("sha256", secret()).update(payload).digest("base64url");
 
 export function newSession(now = Date.now()): SessionClaims {
-  return { sid: randomUUID(), iat: now, calls: 0, flags: 0, reports: [] };
+  return { sid: randomUUID(), iat: now, calls: 0, parses: 0, flags: 0, reports: [] };
 }
 
 export function encodeToken(claims: SessionClaims): string {
@@ -69,4 +79,5 @@ export function verifiedProfile(profile: ParsedProfile | null): ParsedProfile | 
 }
 
 export const canCallModel = (c: SessionClaims) => c.calls < LIMITS.callsPerSession;
+export const canParseText = (c: SessionClaims) => (c.parses ?? 0) < LIMITS.parsesPerSession;
 export const freeTextAllowed = (c: SessionClaims) => c.flags < LIMITS.flagsBeforeFreeTextOff;
